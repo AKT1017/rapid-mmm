@@ -16,6 +16,8 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Report spend totals disclose omitted channels** ([issue 141](https://github.com/dataloton/rapid-mmm/issues/141)). When healthy models cover different channels, the cover labels the common channel count, and the executive and investment slides name the channels and models missing them. The displayed spend totals are identified as excluding those channels.
+
 - **A weekly file with rows missing is no longer fitted** ([issue 120](https://github.com/dataloton/rapid-mmm/issues/120)). With 10
   region-weeks missing from business F, Robyn read 674.2M of revenue where
   the whole file has 681.9M, and PyMC-Marketing fitted the holes as weeks

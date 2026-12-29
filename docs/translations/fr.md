@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1902 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1905 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -81,6 +81,9 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1902 texts are re
 | draft | `cover.weeks` | `` {n} weeks `` | `` {n} semaines `` |
 | draft | `cover.regions` | `` {n} regions `` | `` {n} régions `` |
 | draft | `cover.channels` | `` {n} channels `` | `` {n} canaux `` |
+| draft | `cover.common_channels` | `` {n} channels common to every model `` | `` {n} canaux communs à tous les modèles `` |
+| draft | `channels.scope_item` | `` {channel} (missing from {models}) `` | `` {channel} (absent de {models}) `` |
+| draft | `channels.scope_note` | `` Displayed spend totals exclude channels not shared by every model: {items}. `` | `` Les dépenses totales affichées excluent les canaux qui ne sont pas communs à tous les modèles : {items}. `` |
 | draft | `agenda.kicker` | `` AGENDA `` | `` SOMMAIRE `` |
 | draft | `agenda.headline` | `` What's inside `` | `` Au programme `` |
 | draft | `agenda.answer` | `` The answer `` | `` La réponse `` |

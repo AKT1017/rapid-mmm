@@ -109,6 +109,9 @@
   "cover.weeks": {"text": "{n} weeks"},
   "cover.regions": {"text": "{n} regions"},
   "cover.channels": {"text": "{n} channels"},
+  "cover.common_channels": {"text": "{n} channels common to every model"},
+  "channels.scope_item": {"text": "{channel} (missing from {models})"},
+  "channels.scope_note": {"text": "Displayed spend totals exclude channels not shared by every model: {items}."},
 
   "agenda.kicker": {"text": "AGENDA"},
   "agenda.headline": {"text": "What's inside"},

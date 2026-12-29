@@ -365,6 +365,17 @@ class Inputs:
         first = next(iter(self.models.values()))
         return sorted(common, key=lambda c: -first.channels[c].spend)
 
+    def missing_channels(self) -> dict[str, list[str]]:
+        """Channels excluded by the common-model comparison, and which models lack them.
+
+        Keep the union separate from ``channels()``: the latter deliberately
+        takes the intersection for like-for-like comparisons. An omitted
+        channel still incurred spend, so report totals must disclose the scope.
+        """
+        present = set().union(*(set(m.channels) for m in self.models.values()))
+        return {channel: missing for channel in sorted(present)
+                if (missing := [key for key, model in self.models.items() if channel not in model.channels])}
+
     def grade(self, channel: str) -> str | None:
         if not self.grades:
             return None

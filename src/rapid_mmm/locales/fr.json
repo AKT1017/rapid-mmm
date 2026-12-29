@@ -120,6 +120,9 @@
   "cover.weeks": {"text": "{n} semaines", "status": "machine draft, needs native review", "source": "3c7b8339"},
   "cover.regions": {"text": "{n} régions", "status": "machine draft, needs native review", "source": "c18f19d5"},
   "cover.channels": {"text": "{n} canaux", "status": "machine draft, needs native review", "source": "4290e9c1"},
+  "cover.common_channels": {"text": "{n} canaux communs à tous les modèles", "status": "machine draft, needs native review", "source": "0312b0d9"},
+  "channels.scope_item": {"text": "{channel} (absent de {models})", "status": "machine draft, needs native review", "source": "b0cffd5b"},
+  "channels.scope_note": {"text": "Les dépenses totales affichées excluent les canaux qui ne sont pas communs à tous les modèles : {items}.", "status": "machine draft, needs native review", "source": "cbd20b7f"},
 
   "agenda.kicker": {"text": "SOMMAIRE", "status": "machine draft, needs native review", "source": "fd31642e"},
   "agenda.headline": {"text": "Au programme", "status": "machine draft, needs native review", "source": "819481ab"},

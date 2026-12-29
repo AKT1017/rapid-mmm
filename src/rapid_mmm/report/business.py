@@ -464,6 +464,20 @@ def _footer(inp: Inputs) -> list[str]:
 
 # ------------------------------------------------------------------ slides
 
+def _channel_scope_note(inp: Inputs) -> list[str]:
+    """Explain the like-for-like spend scope wherever its totals are shown.
+
+    Naming the missing models is important: the excluded channel need not
+    be missing from the first model (whose spend is used for the totals).
+    """
+    missing = inp.missing_channels()
+    if not missing:
+        return []
+    items = [t("channels.scope_item", channel=inp.label(channel), models=i18n.join(models))
+             for channel, models in missing.items()]
+    return [t("channels.scope_note", items=i18n.join(items, kind="clauses"))]
+
+
 def cover(f: Facts) -> Slide:
     inp = f.inp
     wl = inp.run.get("white_label") or {}
@@ -473,7 +487,8 @@ def cover(f: Facts) -> Slide:
     meta = [t("cover.period", period=inp.run["period_label"]),
             t("cover.weeks", n=f.weeks) if f.weeks else "",
             t("cover.regions", n=geos) if geos else "",
-            t("cover.channels", n=len(f.channels)), inp.currency or ""]
+            t("cover.common_channels" if inp.missing_channels() else "cover.channels", n=len(f.channels)),
+            inp.currency or ""]
     return Slide(
         "cover", "business", t("cover.kicker"), seq(line1, plain(line2)), "cover.payback_and_grades",
         data={"agency": wl.get("agency") or "", "client": wl.get("client") or inp.run["client"],
@@ -655,7 +670,7 @@ def executive(f: Facts) -> Slide:
     return Slide("exec", "business", t("exec.kicker"), headline, "exec.roi_range_and_grades",
                  data={"kpis": kpis, "findings": findings, "decision": decision},
                  footnotes=[t("exec.footnote", margin=rules.margin_label(inp.margin))]
-                 + ([t("answers.standing")] if f.graded else []))
+                 + ([t("answers.standing")] if f.graded else []) + _channel_scope_note(inp))
 
 
 def questions(f: Facts) -> Slide:
@@ -1090,7 +1105,7 @@ def investment(f: Facts) -> Slide | None:
                                    if prev is not None else []) +
                                   [t("invest.mix_year", year=last) if last.isdigit() else t("invest.mix_latest")],
                        "rows": rows, "stack": stack},
-                 footnotes=[t("invest.footnote", currency=inp.currency or "none")] + _ynote(years))
+                 footnotes=[t("invest.footnote", currency=inp.currency or "none")] + _ynote(years) + _channel_scope_note(inp))
 
 
 def _axis_ticks(hi: float) -> list[float]:

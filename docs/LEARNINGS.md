@@ -243,6 +243,8 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 
 ## Client report
 
+- 2026-12-29 · Unreleased · When comparisons use the intersection of model channels, label the channel count and spend totals with their restricted scope and name the channels and missing models; never make partial spend appear complete. [→](learnings/report.md#show-the-scope-of-common-channel-totals)
+
 - 2026-12-11 · v0.11 · Browsers draw Inter about 2% wider than its metrics: pin each SVG line with `textLength` to the layout's width so HTML places text as the PDF does. [→](learnings/report.md#browsers-measure-inter-wider-than-its-own-metrics)
 - 2026-12-11 · v0.11 · Compare whole years: when a calendar year has under 52 weeks, use 52-week years counted back from the last week, labelled wherever they stand in for years (business C). [→](learnings/report.md#a-year-comparison-needs-whole-years)
 - 2026-12-11 · v0.11 · Run text rules on every business and check each render by eye before recording a snapshot (A, C and D found four problems E couldn't show). [→](learnings/report.md#check-generated-text-on-every-business-not-only-the-one-it-was-written-on)

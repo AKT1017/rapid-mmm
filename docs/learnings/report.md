@@ -926,3 +926,7 @@ varies within regions" ([issue 111](https://github.com/dataloton/rapid-mmm/issue
   geo test does. The tests list those phrases and fail on any other.
 - **pdftotext writes Latin-1 unless told otherwise** (`-enc UTF-8`): a scan
   for "région" found nothing in the French PDF and looked like a pass.
+
+## Show the scope of common channel totals
+
+*2026-12-29, Unreleased.* A comparison across healthy models must use the channels that all of them have, but their common-channel spend is not necessarily the whole business spend. A channel missing from one model is left out of both the executive spend figure and the investment table. Name the excluded channel and each model that lacks it, mark the cover count as common to all models, and explicitly label the displayed spend totals as excluding those channels. A synthetic test removes CRM from one model in business E; the warning is absent when every model has the same channels. No modelling assumption or spend calculation changes.

@@ -9,6 +9,7 @@ and "Readout: ." for a readout without its method.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import math
 import re
 from pathlib import Path
@@ -18,7 +19,8 @@ import pytest
 pytest.importorskip("pandas")
 
 from rapid_mmm.report import business, fmt  # noqa: E402
-from rapid_mmm.report.data import Inputs, load  # noqa: E402
+from rapid_mmm.report.data import Inputs, load, model_stats  # noqa: E402
+from rapid_mmm.report.draw import lay_out  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
 
 E_RUN = Path(__file__).resolve().parents[1] / "data" / "business_e" / "report.json"
@@ -82,3 +84,38 @@ def test_missing_inputs_leave_no_stray_text(deck_with_gaps):
     stray = re.compile(r"\(\)|\bNone\b|\bnan\b|Readout: \.|· ·|· $|\bin ,")
     bad = [(title, t) for title, t in deck_with_gaps if stray.search(t)]
     assert not bad, bad[:5]
+
+
+def test_spend_totals_name_channels_missing_from_a_model():
+    inp = load(E_RUN)
+    # Synthetic business E already has a CRM channel in all its models.
+    facts = business.Facts(inp)
+    initial_spend = facts.total_spend
+    (meridian,) = [m for m in inp.models.values() if m.engine == "meridian"]
+    omitted_spend = facts.spend["crm"]
+    meridian.results.channels.pop("crm")
+    inp.models[meridian.key] = model_stats(meridian.key, meridian.engine, meridian.results, meridian.status)
+
+    # Keep the comparison on shared channels, but explicitly disclose its
+    # restricted spend scope; otherwise the headline silently understates spend.
+    facts = business.Facts(inp)
+    assert facts.total_spend == pytest.approx(initial_spend - omitted_spend)
+    assert "common to every model" in business.cover(facts).data["meta"]
+    assert inp.missing_channels() == {"crm": [meridian.key]}
+    for slide in (business.executive(facts), business.investment(facts)):
+        scope = " ".join(slide.footnotes)
+        assert inp.label("crm") in scope and meridian.key in scope
+        assert "spend totals exclude" in scope
+        # The default dev environment need not install reportlab; when the
+        # report extra is available, also check the actual rendered text.
+        if importlib.util.find_spec("reportlab") is not None:
+            drawn = " ".join(p["s"] for p in lay_out(slide) if p["t"] == "text")
+            assert "spend totals exclude" in drawn and meridian.key in drawn
+
+
+def test_channel_scope_is_unchanged_when_models_share_channels():
+    inp = load(E_RUN)
+    assert inp.missing_channels() == {}
+    facts = business.Facts(inp)
+    assert "common to every model" not in business.cover(facts).data["meta"]
+    assert "spend totals exclude" not in " ".join(business.executive(facts).footnotes)
