@@ -16,6 +16,8 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- The Windows install-command test now accepts wrapped pip help output
+  ([issue 97](https://github.com/dataloton/rapid-mmm/issues/97)).
 - **The report scenario tests now skip as a whole file without python-pptx**
   ([issue 124](https://github.com/dataloton/rapid-mmm/issues/124)).
   `tests/test_report_scenarios.py` needs the whole `report` extra, so without
