@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
 from pathlib import Path
 
-from .. import data_check, data_file, i18n, regions
+from .. import currencies, data_check, data_file, i18n, regions
 from ..errors import UserFacingError, UserFileNotFoundError, UserValueError, require_extra
 from ..evidence import UNBEATEN, Benchmark, folder_kind, media_adds, unbeaten
 from ..i18n import DEFAULT, PSEUDO, resolve, t
@@ -289,6 +289,7 @@ class Inputs:
     one_region_export: bool = False        # the exports name one region between them
     benchmarks: dict = field(default_factory=dict)       # no-media forecasts: name -> Benchmark
     media_adds: dict = field(default_factory=dict)       # healthy key -> [evidence.media_adds per benchmark]
+    currency: str = ""                     # the run file's, else the one its models name (currencies.of_run)
 
     def period_dates(self) -> tuple[str, str] | None:
         if not self.period or "/" not in self.period:
@@ -300,12 +301,6 @@ class Inputs:
     @property
     def margin(self) -> float:
         return float(self.run.get("margin", 0.4))
-
-    @property
-    def currency(self) -> str:
-        if self.run.get("currency"):
-            return self.run["currency"]
-        return next(iter(self.models.values())).results.currency if self.models else ""
 
     @property
     def one_series(self) -> bool:
@@ -480,6 +475,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
     models, left_out = {}, {}
     left_health, all_health = {}, {}   # health only: a left-out model's numbers are never kept
     left_channels = {}                 # its channels' names, since the business spent on them
+    every = {}                         # every model as read, a left-out one too: what its amounts are in
     period, one_region = None, set()
     entries = run["models"]
     benchmarks, adds = run_benchmarks(run, root), {}
@@ -495,6 +491,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
             r = replace(r, geos={})
             one_region |= its_regions
         period = period or r.period
+        every[key] = r
         its_health = r.judged_health()       # the dashboard's and the tools' verdict too
         status = its_health["status"]
         if status in ("FAIL", "UNKNOWN"):
@@ -512,6 +509,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
         models[key] = model_stats(key, spec["engine"], r, status)
     models = dict(sorted(models.items(), key=lambda kv: ENGINE_ORDER.index(kv[1].engine)
                          if kv[1].engine in ENGINE_ORDER else 99))
+    currency = currencies.of_run(run.get("currency"), {key: r.currency for key, r in every.items()})
 
     def opt(name, reader):
         p = run.get(name)
@@ -573,7 +571,7 @@ def load(run_path: str | Path, overrides: dict | None = None) -> Inputs:
                  weekly, config, validation, media, period, left_health, all_health,
                  # Two exports with a region each are two regions, not one series.
                  len(one_region | regions.of_models(m.results for m in models.values())) == 1,
-                 benchmarks, adds)
+                 benchmarks, adds, currency)
     inp.region_pages   # a bad value stops here, not after the slides are built
     return inp
 

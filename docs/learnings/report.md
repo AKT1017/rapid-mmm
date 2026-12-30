@@ -1011,3 +1011,34 @@ flag, because only a D had one
   a contrast of 5.7 to 1.
 
 Tests: `tests/test_quarterly_limits.py`.
+
+## No currency isn't the dollar
+
+*2026-12-30, v0.12.4.* The report took its currency from the run file, else from
+the first model that passed its health check. If that model named none, English
+and French wrote "$"
+([issue 144](https://github.com/dataloton/rapid-mmm/issues/144)). So one export
+from an older version was enough to put a business in euros in dollars, although
+its other models said EUR.
+
+- **Ask every model.** `currencies.of_run` takes the run file's currency, else
+  the one any model names. A model left out for its health is asked too: it was
+  fitted on the same data. Two that differ stop, since nothing converts them.
+- **Print nothing rather than a guess.** With no currency the amounts have no
+  symbol, "$1" becomes "unit spent", and a note says why.
+- **A word can hold a currency too.** English said "the next dollar" and "each
+  media dollar" under a € sign. The catalogue now chooses by the run's currency,
+  through words that `i18n.t` fills in by itself (`i18n.MONEY`), so no caller
+  can forget them.
+- **A test can hold a fault.** One expected "$1" for a run with no currency,
+  because 0.12.2 had written that rule down. The rule was wrong, so the test
+  changed with it.
+- **A rare wording is laid out too.** "unité dépensée" is longer than "$", and in
+  French one line of the executive slide ran out of its card. The test for text
+  that leaves the slide passed. It now checks the card as well.
+
+The check on translations asks for each value the English shows. It now takes any
+of the four words for money where the English has one, since French says "1 $ de
+plus" for "the next dollar". A translation with none of them still fails.
+
+Tests: `tests/test_run_currency.py`, `tests/test_i18n.py`.

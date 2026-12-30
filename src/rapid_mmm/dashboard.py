@@ -25,7 +25,7 @@ from pathlib import Path
 from dataclasses import dataclass, field, replace
 from functools import partial
 
-from . import __version__, data_check, i18n, outcomes, regions
+from . import __version__, currencies, data_check, i18n, outcomes, regions
 from .compare import agreement_clause, basis_text, compare_models, data_files, lacking, named_verdict
 from .errors import InternalError, UserValueError, user_message
 from .evidence import MTA_LESS, MTA_MORE, media_adds, mta_crosscheck
@@ -169,6 +169,20 @@ def _digits(v: float) -> str:
 
 def _join(names) -> str:
     return i18n.join(list(names))
+
+
+def in_one_currency(ms: ModelSet, named: str = "") -> ModelSet:
+    """The page's models with their amounts in one currency, by the report's
+    rule (``currencies.of_run``): the run file's (``named``), else the one any
+    of them names, so a model or a no-media forecast that names none is read
+    in the others'. Stops when two models name different ones."""
+    currency = currencies.of_run(named, {m: r.currency for m, r in ms.models.items()}, "dashboard")
+
+    def shown(r):
+        return replace(r, currency=currency, geos={g: replace(x, currency=currency) for g, x in r.geos.items()})
+    return ModelSet({m: shown(r) for m, r in ms.models.items()},
+                    {**ms.evidence, **{n: replace(b, currency=b.currency or currency) for n, b in ms.benchmarks.items()}},
+                    ms.unfitted)
 
 
 # ------------------------------------------------------------------- counts
@@ -532,6 +546,7 @@ def build_payload(ms: ModelSet, labels: dict | None = None, inputs: "Run | None"
     The sentences are in the active language (``i18n.use``); ``made`` keeps
     the numbers between calls, so a second language costs only its words."""
     made = made or Made()
+    ms = in_one_currency(ms, inputs.currency if inputs else "")
     ms, guessed = with_counts(ms, inputs.configs if inputs else {})
     # The run's own names are written again in the active language; a
     # caller's own labels stay.
@@ -1346,6 +1361,7 @@ class Run:
     translations: dict[str, dict[str, str]] = field(default_factory=dict)
     # The models' fit configs by name, for an older export's outcome (``outcomes.run_configs``).
     configs: dict[str, dict] = field(default_factory=dict)
+    currency: str = ""                  # the run file's, when it names one
 
     def channel_label(self, channel: str) -> str:
         given = self.channel_labels.get(channel)
@@ -1417,6 +1433,7 @@ def load_run(path: str | Path) -> Run:
                channel_labels=dict(run.get("channel_labels") or {}),
                region_labels=dict(run.get("region_labels") or {}),
                synthetic=synthetic_flag(run),
+               currency=run.get("currency") or "",
                notes=run_notes(run, {}))
 
 

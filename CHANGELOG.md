@@ -243,6 +243,27 @@ have the details. All data in the repo is synthetic.
   won't have ([issue 157](https://github.com/dataloton/rapid-mmm/issues/157)),
   and a model with no currency is compared as if it had another one
   ([issue 158](https://github.com/dataloton/rapid-mmm/issues/158)).
+- **The report and the dashboard use the currency your models name, and never
+  guess one** ([issue 144](https://github.com/dataloton/rapid-mmm/issues/144)).
+  When the run file named no currency, the report asked only its first healthy
+  model for one. If that model named none, the report was in dollars.
+  - It now takes the currency from any model in the run. An older export with no
+    currency beside a new one in euros gives a report in euros. The dashboard
+    does the same.
+  - Models in two different currencies stop the report and the dashboard. Both
+    set the amounts side by side, and neither converts them. The message says
+    which currency each model recorded. To correct one, change `currency` in its
+    fit config and export it again with `--config`. It needs no new fit.
+  - "$" beside a code such as CAD stops too, because "$" can be several
+    currencies.
+  - When nothing names a currency, amounts have no symbol: "2.40 for every unit
+    spent". A note on the executive summary says why. Until now such a run was
+    shown in dollars.
+  - Outside dollars, English no longer says "the next dollar", but "the next
+    €1".
+
+  On the samples, only business D's pages change. One of its three models names
+  Canadian dollars, so its labels now say "(CAD)". No figure changes.
 - **Exports, the dashboard and the budget tools no longer take a count, such as
   orders, for money**
   ([issue 152](https://github.com/dataloton/rapid-mmm/issues/152)). From 0.9.0

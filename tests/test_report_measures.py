@@ -156,7 +156,7 @@ def test_every_run_file_in_the_repository_states_its_units():
 # ---------- the run's currency ----------
 
 @pytest.mark.parametrize("code, one, about, small", [
-    (None, "$1", "about $2.40", "about 43 cents"), ("USD", "$1", "about $2.40", "about 43 cents"),
+    (None, "unit spent", "about 2.40", "about 0.43"), ("USD", "$1", "about $2.40", "about 43 cents"),
     ("CAD", "$1", "about $2.40", "about 43 cents"), ("EUR", "€1", "about €2.40", "about 43 cents"),
     ("GBP", "£1", "about £2.40", "about £0.43"), ("JPY", "¥1", "about ¥2.40", "about ¥0.43"),
     ("SEK", "SEK 1", "about SEK 2.40", "about SEK 0.43")])
