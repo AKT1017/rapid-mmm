@@ -16,6 +16,12 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- **Explain registered tests left out because a channel is absent from the fit**
+  ([issue 140](https://github.com/dataloton/rapid-mmm/issues/140)). Fit notes
+  name only absent channels, once per test, and suggest re-registering a
+  renamed channel. The dashboard shows the reason in English and French,
+  with display names, even when no channel row exists. Calibration is unchanged.
+
 - **The client report now counts all of a channel's spend columns**
   ([issue 142](https://github.com/dataloton/rapid-mmm/issues/142)). For models
   fitted per creative, the media investment, business context, spend
