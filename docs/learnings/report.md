@@ -1042,3 +1042,24 @@ of the four words for money where the English has one, since French says "1 $ de
 plus" for "the next dollar". A translation with none of them still fails.
 
 Tests: `tests/test_run_currency.py`, `tests/test_i18n.py`.
+
+## A report written for money stops on a count
+
+*2026-12-30, v0.12.4.* The report never read the outcome's label. For a model of
+orders it wrote "Media earned about $2.40 for every $1 spent"
+([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). Labelling the
+exports correctly didn't help: business C's report on copies labelled `revenue`
+and then `kpi` had the same 1,723 texts.
+
+- **Stop, and say where the figures can be read.** Profit, breakeven and the
+  budget advice have no meaning without the value of an order, so the report
+  can't be repaired by changing words. The dashboard shows a count properly.
+- **One rule for every page.** The stop asks `outcomes.counts`, as the dashboard
+  and a scheduled refresh do, so they can't disagree about the same export.
+- **Ask every model in the run,** also one left out for its health. They all
+  explain the same outcome.
+- **The advice has to work.** `--outcome revenue` settles hb, PyMC-Marketing and
+  Robyn. Meridian has no such option, and for a column such as `Commandes` its
+  config can't settle it either, so the message then says to rename the column.
+
+Tests: `tests/test_report_counts.py`.

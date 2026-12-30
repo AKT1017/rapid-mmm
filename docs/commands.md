@@ -582,6 +582,10 @@ data: one fitted on every week has nothing to compare.
 The report's notes list the names shown as written. A translation no native
 speaker has reviewed says so in every slide's footer.
 
+The report is written for money. When a model's outcome is
+[a count](engines.md#the-outcome-money-or-a-count), such as orders, it stops
+before anything is written and says to build the dashboard instead.
+
 The report's amounts are in the run file's `"currency"`, or in the currency
 that its models name. Models in two different currencies stop the report, since
 it adds up and compares their amounts and doesn't convert them. "$" beside a code

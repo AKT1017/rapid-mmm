@@ -291,6 +291,7 @@ diagnosis, fixes, evidence) are entries in the knowledge base,
 - 2026-12-29 · v0.12.4 · A zero-width bar has no tooltip, so what a chart leaves out is said in text beside it. [→](learnings/report.md#a-channel-one-model-lacks-still-costs-money)
 - 2026-12-30 · v0.12.4 · A missing value prints as missing, never as the likeliest one: a run with no currency was read as dollars. When several models hold the same fact, ask all of them: the report asked its first healthy model, so one old export hid the euro the others named, and nothing stopped CAD beside EUR. An approved "$1" in the tests held the fault in place. [→](learnings/report.md#no-currency-isnt-the-dollar)
 - 2026-12-30 · v0.12.4 · Text can stay on the slide and still leave its card: a longer wording for a rare case (no currency, in French) ran 65 px out, and the check looked only at the slide's edge. When a sentence gets another form, lay it out in every form and language, and check it against the card it sits in. [→](learnings/report.md#no-currency-isnt-the-dollar)
+- 2026-12-30 · v0.12.4 · A page that never reads a field can't be corrected by it: the report didn't look at the outcome's label, so exporting orders correctly as a count changed none of business C's 1,723 texts. When a page is written for one kind of input, have it check the kind and stop on any other. [→](learnings/report.md#a-report-written-for-money-stops-on-a-count)
 
 ## Tooling
 

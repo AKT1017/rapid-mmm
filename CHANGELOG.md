@@ -328,11 +328,19 @@ have the details. All data in the repo is synthetic.
   ([issue 179](https://github.com/dataloton/rapid-mmm/issues/179)), and the check
   on starting assumptions says revenue for a model of orders
   ([issue 180](https://github.com/dataloton/rapid-mmm/issues/180)).
-- **A scheduled refresh builds no client report for a count**
-  ([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). The report is
-  written for money, and called orders revenue. The refresh now skips it, still
-  builds the dashboard, and says in its summary that it skipped the report and
-  why.
+- **The client report stops when the outcome is a count, such as orders**
+  ([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). It is written
+  for money, and since 0.11.0 it called orders revenue and gave their return per
+  $1, even when the export said they were a count.
+  - It now stops before it writes anything, and says to build the dashboard
+    instead. One model of a count is enough, also one left out for its health.
+  - A scheduled refresh skips the report, still builds the dashboard, and says
+    why in its summary.
+  - If the outcome is money, the message says how to settle it: export the models
+    again with `--outcome revenue` or, for Meridian, correct its config.
+
+  A report written for counts comes later
+  ([issue 154](https://github.com/dataloton/rapid-mmm/issues/154)).
 - **Meridian can be fitted on a count with the config `init` writes**
   ([issue 169](https://github.com/dataloton/rapid-mmm/issues/169)). From 0.12.0
   to 0.12.3, `init` wrote `"kpi_type": "non-revenue"`. Meridian spells it
