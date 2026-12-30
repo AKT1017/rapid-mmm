@@ -647,8 +647,10 @@ def init_on(tmp_path, name, *extra) -> tuple[str, str]:
 
 
 def told(text) -> list[str]:
-    """What each engine's fit command gives as --outcome: Meridian, PyMC-Marketing, Robyn, hb."""
-    return [line.partition(" --outcome ")[2] for line in text.splitlines() if "rapid-mmm-fit" in line]
+    """What each engine's fit command gives as --outcome: Meridian, PyMC-Marketing, Robyn, hb.
+    Without the note on an engine that can't run here, such as PyMC-Marketing on Python 3.15."""
+    return [line.removesuffix(init.CANT_RUN).partition(" --outcome ")[2]
+            for line in text.splitlines() if "rapid-mmm-fit" in line]
 
 
 @pytest.mark.parametrize("name", ["orders", "conversions", "Commandes"])
