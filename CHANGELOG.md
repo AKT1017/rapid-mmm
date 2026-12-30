@@ -266,8 +266,8 @@ have the details. All data in the repo is synthetic.
   - When nothing names a currency, amounts have no symbol: "2.40 for every unit
     spent". A note on the executive summary says why. Until now such a run was
     shown in dollars.
-  - Outside dollars, English no longer says "the next dollar", but "the next
-    €1".
+  - Outside dollars, English no longer says "the next dollar", but "the next €1"
+    ([issue 98](https://github.com/dataloton/rapid-mmm/issues/98)).
 
   On the samples, only business D's pages change. One of its three models names
   Canadian dollars, so its labels now say "(CAD)". No figure changes.
