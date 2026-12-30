@@ -16,6 +16,9 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- The doctor PyMC-Marketing timeout test now scopes its `subprocess.run` stub
+  to the import command so macOS `sysctl` calls do not overwrite the recorded
+  timeout ([issue 189](https://github.com/dataloton/rapid-mmm/issues/189)).
 - The Windows install-command test now accepts wrapped pip help output
   ([issue 97](https://github.com/dataloton/rapid-mmm/issues/97)).
 - **The report scenario tests now skip as a whole file without python-pptx**
