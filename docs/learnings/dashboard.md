@@ -455,3 +455,27 @@ It is now in the package and copied into each page.
 - The fake page can't show that charts are drawn. I opened business F's page
   in Chrome with every connection sent to a proxy that isn't there, and the
   charts drew.
+
+## A best of needs something above zero
+
+*2026-12-31, v0.12.4.* The page's sentences picked the channel with `max()`,
+which gives a winner on any run. On copies of business F's Robyn fit with no
+return above zero, the page said:
+
+- "Online video has the highest ROI in the model", with all four channels equal;
+- "Online video is the largest media contributor at 0%";
+- "Robyn would move about C$6.11M out of TV and most into Online video", when the
+  plan cut every channel and left the money unspent;
+- "Online video is closest to saturation: its next unit of spend returns −0.09,
+  against −0.20 on average", and that returns "rise before they fall". A curve
+  that only falls does neither.
+
+The last one appears only below zero. At exactly zero there is no ratio of the
+two returns, so the sentence was already left out, and a check at zero alone
+missed it.
+
+A model with nothing above zero now gets sentences of its own, and beside other
+models it is named. With one channel above zero the page reads as before, which a
+test holds word for word.
+
+Tests: `tests/test_dashboard_zero_return.py`.

@@ -1089,11 +1089,20 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             given=given, lo=lo is not None and per_unit(m, lo), hi=hi is not None and per_unit(m, hi),
             level=_pct(s.get("ci_level")), n=ms.get(m).n_draws)
 
-    tops = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"])["channel"] for m in names}
+    # With no return above zero a model has no best channel: at zero they all
+    # tie, and below it the "highest" is the one that costs least (0.12.4).
+    best = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"]) for m in names}
+    tops = {m: x["channel"] for m, x in best.items() if x["roi"] > 0}
+    none = [m for m in names if m not in tops]
+    part = bool(tops and none)          # said of some models, so they are named
     if len(set(tops.values())) == 1:
-        roi = [t("dash.top_same", name=L(next(iter(tops.values()))), n=len(names))]
-    else:
+        roi = [t("dash.top_same", name=L(next(iter(tops.values()))), n=len(tops), part=part, models=J(tops))]
+    elif tops:
         roi = [t("dash.top_apart", list=listed(t("dash.top_says", model=L(m), name=L(c)) for m, c in tops.items()))]
+    else:
+        roi = []
+    if none:
+        roi.append(t("dash.top_none", n=len(none), part=part, models=J(none)))
     cmp = payload["compare"]
     if cmp:
         # The report's cross-check wording (compare.agreement_clause): a
@@ -1137,7 +1146,8 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
     for m in names:
         c = pm[m]["contribution"]
         top = max(c["channels"], key=lambda x: x["incremental_outcome"])
-        tk["contribution"][m] = t(
+        tk["contribution"][m] = t("dash.no_contribution", named=len(names) > 1, model=L(m), outcome=called(m)) \
+            if top["incremental_outcome"] <= 0 else t(
             "dash.contribution", named=len(names) > 1, model=L(m), share=_pct(c["baseline_share"]),
             outcome=called(m), name=L(top["channel"]), top=_pct(top["share_of_total"]),
             synergy=bool(c["interactions"]), extra=_pct(sum(i["share_of_total"] or 0 for i in c["interactions"])))
@@ -1154,7 +1164,7 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                 and not x["curve_shape"]["concave"]]
         if bent:
             lines.append(t("dash.s_shaped", names=J(bent), n=len(bent)))
-        if lines:
+        if lines and m in tops:         # a curve that only falls neither saturates nor "rises first"
             tk["curves"][m] = seq(*lines)
 
         cur = pm[m]["summary"]["currency"]
@@ -1164,10 +1174,14 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
             cut, add = moves[0], moves[-1]
             delta = cut["current_spend"] - cut["scenario_spend"]
-            line = t("dash.optimizer", limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
+            # No channel gets more, so there is no "most into": the money cut stays unspent.
+            raises = add["scenario_spend"] > add["current_spend"] * (1 + 1e-6) or not o["optimizer"]["unallocated"]
+            line = t("dash.optimizer" if raises else "dash.optimizer_unspent",
+                     limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
                      pct=key not in (GRADE_LIMIT, NO_LIMIT) and _pct(float(key)), model=L(m),
                      moved=money(delta, cur), out_of=L(cut["channel"]), into=L(add["channel"]),
-                     gains=o["total_change"] >= 0, change=outcome(m, o["total_change"]),
+                     unspent=money(o["optimizer"]["unallocated"], cur), gains=o["total_change"] >= 0,
+                     change=outcome(m, o["total_change"]),
                      how_sure=bool(gain_text(o)), gain=gain_text(o))
             c = plans.get("p10")
             if c and not plans_differ(plans):

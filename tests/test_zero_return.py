@@ -192,7 +192,7 @@ def test_with_no_return_above_zero_the_report_stops_and_says_so(tmp_path, return
         "What happened: no channel's return is above zero, so the models find no gain from any media.\n"
         "Why: the report ranks channels by what they bring in, and there is nothing to rank.\n"
         "What to do: if this was a short trial fit, run a full one. If one model is at fault, take it out of the "
-        "run file's models. Then build the report again.")
+        "run file's models. Then build the report again. If the result is right, show it on the dashboard instead.")
 
 
 def test_one_channel_above_zero_is_enough_for_a_report(built):

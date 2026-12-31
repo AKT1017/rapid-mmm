@@ -1710,7 +1710,8 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
             what="no channel's return is above zero, so the models find no gain from any media.",
             why="the report ranks channels by what they bring in, and there is nothing to rank.",
             next_step="if this was a short trial fit, run a full one. If one model is at fault, take it out of "
-                      "the run file's models. Then build the report again.")
+                      "the run file's models. Then build the report again. If the result is right, show it on "
+                      "the dashboard instead.")
     slides, notes = [], []
     for b in BUILDERS[:BUILDERS.index(curves) + 1] + [appendix.scenarios_overview] \
             + BUILDERS[BUILDERS.index(curves) + 1:]:

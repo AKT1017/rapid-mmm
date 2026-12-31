@@ -151,6 +151,13 @@ have the details. All data in the repo is synthetic.
     that nothing shows room to grow.
   - When no channel's return is above zero, the report stops and says so. Its
     slides rank the channels, and there would be nothing to rank.
+- **The dashboard names no best channel when a model has none.** With no
+  channel's return above zero, pages up to 0.12.3 still named the channel with
+  the highest ROI, the largest media contributor and the channel to put most of
+  the money into. The page now says that no channel's ROI is above zero, that
+  none adds to the outcome, and how much spend the budget plan leaves unspent.
+  With every return below zero, it no longer says which channel is closest to
+  saturation. A page with a channel above zero in every model reads as before.
 - The web page's cover read "prepared forBusiness F". The space is back.
 - **The budget scenarios show how far each grade lets spend move in a
   quarter** (part of [issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).

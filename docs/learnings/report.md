@@ -1130,9 +1130,10 @@ The bubble sits on the bottom edge and a sentence says why. The curves' axes go
 below zero when a curve does. With no return above zero the report stops, since
 no wording saves a page that ranks channels when there is nothing to rank.
 
-A stop's advice is a claim too. I wanted this one to send people to the
-dashboard, and the dashboard for such a run said "Online video has the highest
-ROI" when all four channels tied. So the advice stayed out.
+A stop's advice is a claim too. This one sends people to the dashboard when the
+result is right, and the dashboard for such a run said "Online video has the
+highest ROI" when all four channels tied. The advice went in only once
+[the page was right](dashboard.md#a-best-of-needs-something-above-zero).
 
 Tests: `tests/test_zero_return.py`.
 
