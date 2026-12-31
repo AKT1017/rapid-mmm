@@ -1008,9 +1008,19 @@ line of its notes, and the longer ones took two
 - **A shortened name still has to name its region.** "…" is only for a name that
   two lines can't hold. Two names that start alike keep their last words, then
   their last letters, and at worst their place in the list.
+- **The search for a cut that fits has to end.** The first version tried one cut
+  after another until one fitted. On a card without room for a single letter it
+  never stopped, and its memory grew to 7 GB. It now goes through a fixed list,
+  and when nothing fits the name is "… 3", its place in the list. No card is
+  that narrow today, but a change to the layout could make one.
 - **Regions that share a card share a total.** Its percentage divides their
   media revenue together by their revenue together. For the eight smallest on
   business D that gives 15%, where the average of their percentages gives 16%.
+- **Right words can still be drawn over each other.** The first tests read every
+  name and figure and passed with the revenue on top of a name's second line.
+  They now check that no two texts on a card touch, that a note is clear of the
+  cards above it, and that the plots on slide 12 are shorter only when a note
+  needs the line.
 
 Tests: `tests/test_slide_layout.py`.
 

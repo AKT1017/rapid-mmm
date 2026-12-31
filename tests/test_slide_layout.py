@@ -12,6 +12,8 @@ what these slides must not do.
 from __future__ import annotations
 
 from collections import Counter
+from dataclasses import replace
+from itertools import combinations
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -77,6 +79,13 @@ def inside(p: dict, card: dict) -> bool:
             and card["y"] + p["size"] * 0.8 <= p["y"] <= card["y"] + card["h"] - 10)
 
 
+def apart(a: dict, b: dict) -> bool:
+    """Whether two texts don't touch: beside each other, or one above the
+    other, from the top of a figure to the foot of a "p"."""
+    (a0, a1), (b0, b1), (up, low) = ends(a), ends(b), sorted((a, b), key=lambda p: p["y"])
+    return a1 < b0 or b1 < a0 or up["y"] + 0.21 * up["size"] < low["y"] - 0.74 * low["size"]
+
+
 # ------------------------------------------------------------- slide 10
 
 def test_slide_10_has_no_heading_with_nothing_under_it(loaded):
@@ -114,6 +123,9 @@ def note_lines(inp, lang: str) -> list[int]:
             spaced("".join(words for words, _ in panel["note"])).replace(" ", "")
         assert panel["xticks"][-1][1] in {p["s"] for p in mine}
         lines.append(len({round(p["y"], 2) for p in note}))
+    # The plots give up one line's height when a note needs it, and nothing when none does.
+    _, y, _, high = plots[0]["box"]
+    assert cards[0]["y"] + cards[0]["h"] - (y + high) == pytest.approx(90 + 16 * 1.35 * (max(lines) - 1))
     return lines
 
 
@@ -121,6 +133,13 @@ def note_lines(inp, lang: str) -> list[int]:
                                               ("F", "en", [1, 1, 1])])
 def test_slide_12_keeps_its_text_inside_its_cards(loaded, run, lang, lines):
     assert note_lines(loaded(run), lang) == lines
+
+
+@pytest.mark.parametrize("run", ["C", "D", "F"])
+@pytest.mark.parametrize("currency, lang", [("", "en"), ("", "fr"), ("SEK", "en")])
+def test_slide_12_keeps_a_second_line_inside_its_card(loaded, run, currency, lang):
+    """"unit spent" and "SEK 1" are longer than "$1": every note takes two lines."""
+    assert note_lines(replace(loaded(run), currency=currency), lang) == [2, 2, 2]
 
 
 # ------------------------------------------------------------- slide 16
@@ -149,6 +168,7 @@ def read(s, drawn: list[dict]) -> list[tuple[str, str, str]]:
         share, revenue = ([p] for size in (SHARE, REVENUE) for p in mine if p["size"] == size)
         for up, low in zip(name, name[1:]):
             assert low["y"] - up["y"] == pytest.approx(20)
+        assert all(apart(a, b) for a, b in combinations(mine, 2)), [p["s"] for p in mine]
         # Beside each other on one line, the revenue starts after the share.
         if revenue[0]["y"] == share[0]["y"]:
             assert ends(share[0])[1] + 8 < revenue[0]["x"]
@@ -279,20 +299,25 @@ def test_any_number_of_regions_fits(renamed, regions):
     assert len(read(s, drawn)) == min(regions, 15)
 
 
-def test_a_note_on_a_missing_model_takes_its_room(renamed):
-    """The note under the cards ends above the footnotes too."""
+@pytest.mark.parametrize("lines", [2, 3])
+def test_a_note_on_a_missing_model_takes_its_room(renamed, lines):
+    """The note is clear of the cards above it and of the footnotes below it,
+    for any number of regions."""
     s, _ = renamed([])
     assert region_cards_fit(s)
-    s.data["missing"] = "Meridian isn't shown: it doesn't include TV, so TV's effect may be in its base sales. " * 2
+    s.data["missing"] = "Meridian isn't shown: it doesn't include TV, so TV's effect may be in its base sales. " * lines
     assert not region_cards_fit(s)
-    s.data["regions"] = s.data["regions"][:15]
-    assert region_cards_fit(s)
-    with i18n.use("en"):
-        drawn = lay_out(s)
-    read(s, drawn)
-    note = [p for p in drawn if p["t"] == "text" and p["size"] == NAME and p["w"] == "sb"]
-    low = max(card["y"] + card["h"] for card in region_cards(drawn))
-    assert note and low + 10 < min(p["y"] for p in note) and max(p["y"] for p in note) < 848 - 6 - foot_height(s)
+    regions = s.data["regions"]
+    for n in range(1, 16):
+        s.data["regions"] = regions[:n]
+        assert region_cards_fit(s)
+        with i18n.use("en"):
+            drawn = lay_out(s)
+        assert len(read(s, drawn)) == n
+        note = [p["y"] for p in drawn if p["t"] == "text" and p["size"] == NAME and p["w"] == "sb"]
+        low = max(card["y"] + card["h"] for card in region_cards(drawn))
+        assert len(set(note)) == lines and low + 14 < min(note) - 0.74 * NAME
+        assert max(note) + 0.21 * NAME < 848 - 6 - foot_height(s)
 
 
 # --------------------------------------------- a name too long for two lines
@@ -322,8 +347,18 @@ def test_two_cut_names_never_read_the_same():
 def test_names_that_differ_only_in_the_middle_are_told_apart():
     """Neither their starts nor their ends differ, so each has its place in the list."""
     same = "Une très longue description de région qui ne finit jamais vraiment "
-    a, b = shown([same + "A " + same, same + "B " + same])
-    assert a != b and a.endswith("1") and b.endswith("2")
+    names = shown([same + "A " + same, same + "B " + same])
+    assert all(name.startswith("Une très longue") for name in names)
+    assert [name[-3:] for name in names] == ["… 1", "… 2"]
+
+
+def test_a_cut_name_never_reads_like_one_that_fits():
+    """A label can already hold the "…" that the cut would give."""
+    label = " ".join(name_lines([EAST], "b", NAME, WIDE)[0])
+    assert label.endswith("…")
+    for names in ([label, EAST], [EAST, label]):
+        one, two = shown(names)
+        assert one != two and label.replace(" ", "") in (one.replace(" ", ""), two.replace(" ", ""))
 
 
 def test_a_cut_name_never_repeats_its_own_letters():
@@ -334,3 +369,23 @@ def test_a_cut_name_never_repeats_its_own_letters():
     for cut, whole in ((first, word + "e"), (second, word + "s")):
         start, end = cut.split("…")
         assert whole.startswith(start) and whole.endswith(end) and len(start) + len(end) < len(whole)
+
+
+def test_the_dots_always_stand_for_a_letter():
+    """Two words that differ in the first letter that is cut: with all of the
+    rest kept, "…" would stand in the middle of a whole word."""
+    word = "Donaudampfschifffahrtsgesellschaft"
+    k = len(shown([word])[0]) - 1
+    names = [word[:k] + letter + word[k + 1:] for letter in "MW"]
+    assert shown(names[:1]) == shown(names[1:]) == [word[:k] + "…"]
+    for cut, whole in zip(shown(names), names):
+        start, end = cut.split("…")
+        assert whole.startswith(start) and whole.endswith(end) and len(start) + len(end) < len(whole)
+
+
+@pytest.mark.parametrize("width", [(763 - 17 * 16) / 18 - 36, 5])
+def test_a_card_too_narrow_for_any_name_ends_the_search(width):
+    """18 cards in one row would leave less than nothing for a name. The
+    search for a cut that fits must end, and still tell the names apart."""
+    assert name_lines([EAST, "", WEST, "Newfoundland and Labrador"], "b", NAME, width) == \
+        [["… 1"], [""] if width > 0 else ["… 2"], ["… 3"], ["… 4"]]

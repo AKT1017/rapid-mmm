@@ -204,30 +204,33 @@ def two_lines(s: str, w: str, size: float, width: float) -> list[str] | None:
 
 def name_lines(names: list[str], w: str, size: float, width: float) -> list[list[str]]:
     """Each name on one line or two. One that needs more is cut with "…",
-    keeping as much of its end as it takes to differ from every other name."""
+    keeping as much of its end as it takes to differ from every other name.
+    Where not even one letter fits, it is "… 3", its place in the list, which
+    may then be wider than ``width``."""
     long = [i for i, name in enumerate(names) if two_lines(name, w, size, width) is None]
     shown = {i: name for i, name in enumerate(names) if i not in long}
+    # What a cut name keeps of its end: nothing, its last words, its last letters, and at worst its number.
+    ends = {i: ["", *(names[i][m.end():] for m in reversed(list(re.finditer("[ -]", names[i])))),
+                *(names[i][-k:] for k in range(1, len(names[i]))), f" {i + 1}"] for i in long}
 
     @cache
     def cut(i: int, step: int) -> str | None:
-        name = names[i]
-        # Nothing of its end, then its last words, then its last letters, then its number.
-        ends = ["", *(name[m.end():] for m in reversed(list(re.finditer("[ -]", name)))),
-                *(name[-k:] for k in range(1, len(name))), f" {i + 1}"]
-        last = step >= len(ends) - 1
-        end = ends[-1] if last else ends[step]
-        most = len(name) - 1 - (0 if last else len(end))      # never the same letters twice
+        name, last = names[i], step >= len(ends[i]) - 1
+        end = ends[i][-1 if last else step]
+        most = len(name) - 1 - (0 if last else len(end))      # "…" stands for one letter or more
         # No longer than two full lines, then shorter until it breaks into them.
         most = bisect_right(range(most + 1), 2 * width, key=lambda k: text_width(name[:k] + "…" + end, w, size)) - 1
         heads = (name[:k].rstrip(" -") + "…" + end for k in range(most, 0, -1))
         return next((s for s in heads if two_lines(s, w, size, width)), None)
     for i in long:
-        step = 0
-        while (mine := cut(i, step)) is None or mine in shown.values() or \
-                (step < 2 * len(names[i]) and mine in [cut(j, step) for j in long if j != i]):
-            step += 1
+        for step in range(len(ends[i])):
+            mine = cut(i, step)
+            if mine and mine not in shown.values() and mine not in [cut(j, step) for j in long if j != i]:
+                break
+        else:
+            mine = f"… {i + 1}"
         shown[i] = mine
-    return [two_lines(shown[i], w, size, width) for i in range(len(names))]
+    return [two_lines(shown[i], w, size, width) or [shown[i]] for i in range(len(names))]
 
 
 def measure_lines(s: str, w: str, size: float, width: float, ls: float = 0.0) -> int:

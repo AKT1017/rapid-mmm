@@ -128,9 +128,10 @@ have the details. All data in the repo is synthetic.
   size.
   - A long name such as "Provence-Alpes-Côte d'Azur" takes two lines.
   - Up to 18 regions have a card each, or 15 when a name needs two lines. A
-    note on a missing model takes a row of them.
-    Beyond that, the smallest share the last card, "7 other regions". Its
-    percentage is their media revenue together over their revenue together.
+    note on a missing model leaves room for three fewer.
+  - When there are more regions, the smallest ones are together on the last
+    card, for example "7 other regions". Its percentage is their media revenue
+    together over their revenue together.
 - **The notes on the diminishing returns slide stay inside their cards**
   ([issue 191](https://github.com/dataloton/rapid-mmm/issues/191)). A second
   line sat on the bottom edge of its card. The last figure under the axis no
