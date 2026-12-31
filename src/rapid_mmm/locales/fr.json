@@ -908,6 +908,7 @@
   "a1.headline_large": {"text": "Les médias génèrent une grande part du chiffre d'affaires : {n, plural, =1 {le modèle l'estime} other {les modèles l'estiment}} à {span}.", "status": "machine draft, needs native review", "source": "cb7dc2e0"},
   "a1.note": {"text": "Base = chiffre d'affaires que les modèles attribuent à tout sauf aux médias payants : saisonnalité, prix, promotion, disponibilité, distribution, tendance et marque. Les parts utilisent le total de chaque modèle sur toute la période.", "status": "machine draft, needs native review", "source": "2c86e701"},
   "a1.region_sub": {"text": "{amount} de CA", "status": "machine draft, needs native review", "source": "f62aeac2"},
+  "a1.other_regions": {"text": "{n} autres régions", "status": "machine draft, needs native review", "source": "8e9ff71f"},
   "a1.regions": {"text": "Part des médias dans le chiffre d'affaires par région ({model})", "status": "machine draft, needs native review", "source": "07b78087"},
   "a2.kicker": {"text": "A2 · SAISONNALITÉ", "status": "machine draft, needs native review", "source": "39ad114b"},
   "a2.same": {"text": "Le chiffre d'affaires suit chaque année le même profil, avec un pic en semaine {week} ; les modèles retirent ce profil avant de créditer les médias.", "status": "machine draft, needs native review", "source": "4c3dc5e4"},

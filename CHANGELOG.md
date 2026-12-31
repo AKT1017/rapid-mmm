@@ -113,6 +113,23 @@ have the details. All data in the repo is synthetic.
   Thank you to [@AKT1017](https://github.com/AKT1017), who started this
   fix: the first commit names the channels left out of the spend totals
   and the models that lack them.
+- **The report's revenue breakdown has room for every region**
+  ([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)). Slide 16 put
+  all regions in one row, so from 12 regions on their cards covered each other
+  and ran off the page. The cards now go in rows of three, at the same type
+  size.
+  - A long name such as "Provence-Alpes-Côte d'Azur" takes two lines.
+  - Up to 18 regions have a card each, or 15 when a name needs two lines. A
+    note on a missing model takes a row of them.
+    Beyond that, the smallest share the last card, "7 other regions". Its
+    percentage is their media revenue together over their revenue together.
+- **The notes on the diminishing returns slide stay inside their cards**
+  ([issue 191](https://github.com/dataloton/rapid-mmm/issues/191)). A second
+  line sat on the bottom edge of its card. The last figure under the axis no
+  longer touches the edge either.
+- **Slide 10 no longer shows "So what" with nothing under it**
+  ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)). On business
+  F's first run neither of its two sentences applied, and the heading stayed.
 - **The budget scenarios show how far each grade lets spend move in a
   quarter** (part of [issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).
   Business E's best case raised TV, graded C, by 50% with no warning, while

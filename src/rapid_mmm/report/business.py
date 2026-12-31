@@ -1382,7 +1382,7 @@ def investment_map(f: Facts) -> Slide:
                        "side": [[t("map.read"), t("map.read_text")],
                                 ["", t("map.faded" if f.graded else "map.faded_ungraded")],
                                 *([["", gone]] if gone else []),
-                                *([[t("map.so_what"), seq(*so)]] if so or not f.missing else [])]},
+                                *([[t("map.so_what"), seq(*so)]] if so else [])]},
                  footnotes=[t("map.footnote", be=fmt.ratio(f.be), margin=rules.margin_label(f.inp.margin))])
 
 

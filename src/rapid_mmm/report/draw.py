@@ -666,13 +666,16 @@ def draw_curves(c: Canvas, s: Slide, top: float):
         top = c.para(L, top + 14, CW, d["missing"], 17, "sb", INK, lh=1.35) - 8
     top += 22
     h = 848 - 30 - top - max(30, foot_height(s) + 12)
+    notes = [[(words, "b" if bold else "r", SLATE) for words, bold in p["note"]] for p in d["panels"]]
+    # A note of two lines raises every plot by a line, so the cards still line up.
+    more = max(Canvas().runs(0, 0, w - 36, note, 16, lh=1.35) for note in notes) - 16 * 1.35
     for i, p in enumerate(d["panels"]):
         x = L + i * (w + 28)
         c.rect(x, top, w, h, stroke=LINE, sw=1.5, r=14)
         c.chip(x + 18, top + 18, p["grade"])
         c.text(x + 18 + 40, top + 18 + 22, p["channel"], 21, "b", INK)
         gx0, gx1 = x + 70, x + w - 18
-        gy0, gy1 = top + 70, top + h - 90
+        gy0, gy1 = top + 70, top + h - 90 - more
         X, Y = p["xmax"], p["ymax"]
 
         def px(v):
@@ -685,8 +688,8 @@ def draw_curves(c: Canvas, s: Slide, top: float):
         for v, lab in p["yticks"]:
             c.line(gx0, py(v), gx1, py(v), LINE, 1)
             c.text(gx0 - 6, py(v) + 5, lab, 14, "r", MUTED, "end")
-        for v, lab in p["xticks"]:
-            c.text(px(v), gy1 + 20, lab, 14, "r", MUTED, "middle")
+        for v, lab in p["xticks"]:      # the last one ends with the plot: centred, it left the card
+            c.text(px(v), gy1 + 20, lab, 14, "r", MUTED, "end" if v == X else "middle")
         cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=0.0, ymax=Y,
                       series=[{"name": ln.get("name", ""), "x": ln["x"], "y": ln["y"], "colour": ln["colour"],
                                "sw": 2.5} for ln in p["lines"]])
@@ -694,7 +697,7 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             with c.marks(cid):
                 c.polyline([(px(a), py(b)) for a, b in zip(ln["x"], ln["y"])], ln["colour"], 2.5)
         c.text((gx0 + gx1) / 2, gy1 + 42, d["xlabel"], 14, "r", MUTED, "middle")
-        c.runs(x + 18, gy1 + 54, w - 36, [(words, "b" if bold else "r", SLATE) for words, bold in p["note"]], 16, lh=1.35)
+        c.runs(x + 18, gy1 + 54, w - 36, notes[i], 16, lh=1.35)
     foot(c, s)
 
 

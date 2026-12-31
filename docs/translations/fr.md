@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1972 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1973 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -923,6 +923,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1972 texts are re
 | draft | `a1.headline_large` | `` Media drives a large share of revenue: {n, plural, =1 {the model puts} other {the models put}} it at {span}. `` | `` Les médias génèrent une grande part du chiffre d'affaires : {n, plural, =1 {le modèle l'estime} other {les modèles l'estiment}} à {span}. `` |
 | draft | `a1.note` | `` Base = revenue the models attribute to everything except paid media: seasonality, price, promotion, availability, distribution, trend and brand. Shares use each model's total over the full period. `` | `` Base = chiffre d'affaires que les modèles attribuent à tout sauf aux médias payants : saisonnalité, prix, promotion, disponibilité, distribution, tendance et marque. Les parts utilisent le total de chaque modèle sur toute la période. `` |
 | draft | `a1.region_sub` | `` {amount} revenue `` | `` {amount} de CA `` |
+| draft | `a1.other_regions` | `` {n} other regions ``<br>the last card, for the smallest regions together, when a business has more regions than the slide has cards for | `` {n} autres régions `` |
 | draft | `a1.regions` | `` Media share of revenue by region ({model}) `` | `` Part des médias dans le chiffre d'affaires par région ({model}) `` |
 | draft | `a2.kicker` | `` A2 · SEASONALITY `` | `` A2 · SAISONNALITÉ `` |
 | draft | `a2.same` | `` Revenue follows the same yearly shape each year, peaking in week {week}; the models remove this pattern before crediting media. `` | `` Le chiffre d'affaires suit chaque année le même profil, avec un pic en semaine {week} ; les modèles retirent ce profil avant de créditer les médias. `` |

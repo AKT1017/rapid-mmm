@@ -986,6 +986,34 @@ and 74.3M, and nothing in the report said a channel was missing.
 
 Tests: `tests/test_missing_channel.py`, `tests/test_report_text_gaps.py`.
 
+## A slide is laid out for the longest name
+
+*2026-12-30, v0.12.4.* Slide 16 gave each region a card in a single row
+([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)). Four regions
+fitted, 12 covered each other and ran off the page. Slide 12 left room for one
+line of its notes, and the longer ones took two
+([issue 191](https://github.com/dataloton/rapid-mmm/issues/191)).
+
+- **The drawing says whether it fits.** `breakdown` asks
+  `draw_appendix.region_cards_fit`, which draws the slide on a spare canvas, and
+  takes three regions fewer until it does. A fixed number of cards would be
+  wrong as soon as a name takes two lines or a note on a missing model needs
+  room.
+- **The type stays the same size.** What gives is the height of the cards, then
+  their number. When one name needs two lines, every card gets room for two, so
+  the percentages stay level.
+- **Real names are longer than they look.** A card has 208 px for the name.
+  "Newfoundland and Labrador" takes 237 and "Provence-Alpes-Côte d'Azur" 243.
+  They break at a space or after a hyphen.
+- **A shortened name still has to name its region.** "…" is only for a name that
+  two lines can't hold. Two names that start alike keep their last words, then
+  their last letters, and at worst their place in the list.
+- **Regions that share a card share a total.** Its percentage divides their
+  media revenue together by their revenue together. For the eight smallest on
+  business D that gives 15%, where the average of their percentages gives 16%.
+
+Tests: `tests/test_slide_layout.py`.
+
 ## A limit stated on one page binds the others
 
 *2026-12-29, v0.12.4.* Business E's TV is graded C, and its page says to move

@@ -899,6 +899,7 @@
   "a1.headline_large": {"text": "Media drives a large share of revenue: {n, plural, =1 {the model puts} other {the models put}} it at {span}."},
   "a1.note": {"text": "Base = revenue the models attribute to everything except paid media: seasonality, price, promotion, availability, distribution, trend and brand. Shares use each model's total over the full period."},
   "a1.region_sub": {"text": "{amount} revenue"},
+  "a1.other_regions": {"text": "{n} other regions", "note": "the last card, for the smallest regions together, when a business has more regions than the slide has cards for"},
   "a1.regions": {"text": "Media share of revenue by region ({model})"},
 
   "a2.kicker": {"text": "A2 · SEASONALITY"},

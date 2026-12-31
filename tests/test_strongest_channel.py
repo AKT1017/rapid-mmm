@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("pandas")
 
-from rapid_mmm.i18n import use  # noqa: E402
+from rapid_mmm.i18n import t, use  # noqa: E402
 from rapid_mmm.report import appendix, business, next_test  # noqa: E402
 from rapid_mmm.report.data import load  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
@@ -63,9 +63,9 @@ def more(f) -> str:
 
 
 def budget_map(f) -> tuple[str, str]:
-    """Slide 10's headline and its box."""
+    """Slide 10's headline and its box, "" when it has none."""
     s = business.investment_map(f)
-    return str(s.headline), str(s.data["side"][2][1])
+    return str(s.headline), str(dict(s.data["side"][2:]).get(t("map.so_what"), ""))
 
 
 # ----------------------------------------------- the committed samples
