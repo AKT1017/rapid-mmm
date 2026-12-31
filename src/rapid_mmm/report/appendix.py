@@ -21,7 +21,7 @@ from ..known_text import known
 from . import answers, fmt, rules
 from .business import CHANNEL_COLOURS, Facts, _ynote, _years, _yshort, shown_lift
 from .data import ENGINE_COLOUR, ENGINE_LABEL, channel_spend, run_notes
-from .draw_appendix import scenario_table_fits
+from .draw_appendix import region_cards_fit, scenario_table_fits
 from .model import Slide
 
 PRESET_COLOUR = {"cut": "#B91C1C", "flat": "#0F766E", "best": "#2563EB"}
@@ -458,6 +458,23 @@ def divider(f: Facts) -> Slide:
                  data={"sub": t("a0.sub")}, dark=True)
 
 
+REGION_CARDS = 18   # A1 has room for six rows of three, when every name fits on one line
+
+
+def _region_cards(f: Facts, totals: dict, most: int) -> list[list]:
+    """A card per region: its media share, name and revenue. Past ``most``,
+    the smallest by revenue share the last card: their media revenue
+    together over their revenue together. ``totals``: region -> (media
+    revenue, revenue)."""
+    small = sorted(totals, key=lambda g: (-totals[g][1], g))[most - 1:] if len(totals) > most else []
+    cards = [(f.inp.region_label(g), *v) for g, v in totals.items() if g not in small]
+    if small:
+        cards.append((t("a1.other_regions", n=len(small)),
+                      sum(totals[g][0] for g in small), sum(totals[g][1] for g in small)))
+    return [[fmt.pct(media / revenue), name, t("a1.region_sub", amount=fmt.compact(revenue))]
+            for name, media, revenue in cards]
+
+
 def breakdown(f: Facts) -> Slide:
     shares = f.total_share()
     models = [{"name": _ename(m), "colour": ENGINE_COLOUR.get(m.engine, "#0B1F33"), "media": s,
@@ -466,21 +483,23 @@ def breakdown(f: Facts) -> Slide:
     lo, hi = min(shares), max(shares)
     head = t("a1.headline" if hi < 0.5 else "a1.headline_large", n=len(f.whole), span=fmt.pct_range(lo, hi))
     hb = _hb(f)
-    regions = []
+    totals = {}
     notes = [t("a1.note")]
     if hb:
         for g in hb.results.list_geos():
             r = hb.results.for_geo(g)
-            inc = r._total(r._current_spend())
-            regions.append([fmt.pct(inc / r.total_outcome), f.inp.region_label(g),
-                            t("a1.region_sub", amount=fmt.compact(r.total_outcome))])
+            totals[g] = (r._total(r._current_spend()), r.total_outcome)
         notes.append(t("note.one_engine", model=_ename(hb)))
-    return Slide("breakdown", "appendix", t("a1.kicker"), head, "a1.media_share_range",
-                 data={"chart": "stacked_column_100", "models": models, "regions": regions,
-                       **({"missing": f.lackers_note("missing.breakdown")} if f.missing else {}),
-                       "regions_title": t("a1.regions", model=_ename(hb)) if hb else
-                       t("missing.no_regions") if _regions_left_out(f) else ""},
-                 footnotes=notes)
+    for most in range(REGION_CARDS, 2, -3):        # a row fewer until the cards fit
+        slide = Slide("breakdown", "appendix", t("a1.kicker"), head, "a1.media_share_range",
+                      data={"chart": "stacked_column_100", "models": models, "regions": _region_cards(f, totals, most),
+                            **({"missing": f.lackers_note("missing.breakdown")} if f.missing else {}),
+                            "regions_title": t("a1.regions", model=_ename(hb)) if hb else
+                            t("missing.no_regions") if _regions_left_out(f) else ""},
+                      footnotes=notes)
+        if region_cards_fit(slide):
+            break
+    return slide
 
 
 def _national_weekly(f: Facts):

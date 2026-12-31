@@ -6,9 +6,11 @@ the region and channel deep-dive slides have their own."""
 
 from __future__ import annotations
 
+import math
+
 from ..i18n import t
 from .draw import CW, DARK, INK, LINE, MUTED, MUTED2, SLATE, TEAL, L, R, foot, foot_height, frame, legend
-from .layout import Canvas, measure_lines, text_width
+from .layout import Canvas, measure_lines, name_lines, text_width, two_lines
 from .model import Slide
 from .rules import GRADE_COLOUR
 
@@ -690,8 +692,57 @@ def draw_deepdive(c: Canvas, s: Slide, top: float):
     foot(c, s)
 
 
-def draw_breakdown(c: Canvas, s: Slide, top: float):
-    """A1: base vs media per model (stacked bars), and media share by region."""
+def region_cards_fit(s: Slide) -> bool:
+    """Whether A1's regions fit above the footnotes, at their own type size."""
+    c, top = frame(s)
+    return draw_breakdown(c, s, top)
+
+
+def _region_cards(c: Canvas, d: dict, x: float, y: float, bottom: float) -> tuple[float, bool]:
+    """A card per region: up to four in one row, else in three columns. When
+    a name needs a second line, every card gets room for two. When the cards
+    don't fit, the revenue moves beside the share, so they are lower at the
+    same type sizes. Returns where a note below them starts, and whether the
+    cards and that note end above ``bottom``."""
+    rs = d["regions"]
+    names = [name for _, name, _ in rs]
+    note = Canvas().para(0, 0, R - x, d["missing"], 17, "sb", INK, lh=1.4) if d.get("missing") else 0.0
+
+    def width(cols, gap):
+        return (R - x - gap * (cols - 1)) / cols
+    gap, cols = 16, len(rs)
+    if cols > 4 or not all(two_lines(name, "b", 17, width(cols, gap) - 36) for name in names):
+        cols = 3
+    rows = math.ceil(len(rs) / cols)
+    lines = name_lines(names, "b", 17, width(cols, gap) - 36)
+    more = 20 if any(len(name) > 1 for name in lines) else 0
+    rh, below, fits = 150 + more, 24, True
+    low = rows * rh + (rows - 1) * gap + (below + note if note else 0) > bottom - y
+    if low:                 # as wide a name as before: the padding takes what the gaps give
+        gap, below = 10, 14
+        room = bottom - y - (rows - 1) * gap - (below + note if note else 0)
+        rh = min(100 + more, room / rows)
+        fits = rh >= 74 + more
+    w = width(cols, gap)
+    for i, (share, _, sub) in enumerate(rs):
+        rx, ry = x + i % cols * (w + gap), y + i // cols * (rh + gap)
+        c.rect(rx, ry, w, rh, fill="#F8FAFC", r=12)
+        if low:
+            left, name_y, base = rx + 16, ry + (rh - more) / 2 - 16, ry + (rh + more) / 2 + 25
+            sub_x, sub_y = left + text_width(share, "dxb", 40) + 12, base
+        else:
+            left, name_y, base = rx + 18, ry + 94, ry + 60
+            sub_x, sub_y = left, ry + 120 + more
+        c.text(left, base, share, 40, "dxb", TEAL)
+        for k, line in enumerate(lines[i]):
+            c.text(left, name_y + 20 * k, line, 17, "b", INK)
+        c.text(sub_x, sub_y, sub, 14, "r", MUTED)
+    return y + rows * (rh + gap) - gap + below, fits
+
+
+def draw_breakdown(c: Canvas, s: Slide, top: float) -> bool:
+    """A1: base vs media per model (stacked bars), and media share by region.
+    Returns whether the regions fit."""
     d = s.data
     lw = CW * 0.45
     bottom = _bottom(s)
@@ -718,18 +769,13 @@ def draw_breakdown(c: Canvas, s: Slide, top: float):
         c.text(bx + bw / 2, top + hh + 34, m["name"], _fit(m["name"], "sb", 15, bw + gap - 8), "sb", INK, "middle")
     x = L + lw + 40
     c.text(x, top + 14, d["regions_title"], 15, "b", INK)
-    rs = d["regions"]
-    rw = (R - x - 16 * (len(rs) - 1)) / max(len(rs), 1)
-    for i, (share, name, sub) in enumerate(rs):
-        rx = x + i * (rw + 16)
-        c.rect(rx, top + 30, rw, 150, fill="#F8FAFC", r=12)
-        c.text(rx + 18, top + 30 + 60, share, 40, "dxb", TEAL)
-        c.text(rx + 18, top + 30 + 94, name, 17, "b", INK)
-        c.text(rx + 18, top + 30 + 120, sub, 14, "r", MUTED)
+    y, fits = top + (34 if d["regions_title"] else 0), True
+    if d["regions"]:
+        y, fits = _region_cards(c, d, x, top + 30, bottom)
     if d.get("missing"):    # the models without a bar, and why
-        c.para(x, top + (30 + 150 + 24 if rs else 34 if d["regions_title"] else 0), R - x, d["missing"], 17, "sb", INK,
-               lh=1.4)
+        c.para(x, y, R - x, d["missing"], 17, "sb", INK, lh=1.4)
     foot(c, s)
+    return fits
 
 
 DRAW_MORE = {"table": draw_table, "scenarios": draw_scenarios, "hbars": draw_hbars,
