@@ -582,6 +582,19 @@ data: one fitted on every week has nothing to compare.
 The report's notes list the names shown as written. A translation no native
 speaker has reviewed says so in every slide's footer.
 
+The cover can say who prepared the report, under the client's name. Save your
+name as `profile.json` in Rapid MMM's user folder, which `rapid-mmm doctor`
+prints:
+
+```json
+{"name": "Jane Smith", "email": "jane.smith@example.com"}
+```
+
+The email is optional. Without a name there is no such line, and to drop it
+again you delete the file. Nothing else in the file reaches a report. The
+file is read each time a report is built, and a file that can't be read leaves
+the line out with a note in the terminal.
+
 The report is written for money. When a model's outcome is
 [a count](engines.md#the-outcome-money-or-a-count), such as orders, it stops
 before anything is written and says to build the dashboard instead.

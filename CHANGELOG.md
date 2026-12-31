@@ -141,6 +141,27 @@ have the details. All data in the repo is synthetic.
 - **Slide 10 no longer shows "So what" with nothing under it**
   ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)). On business
   F's first run neither of its two sentences applied, and the heading stayed.
+- **A channel with no return no longer stops the client report**
+  ([issue 123](https://github.com/dataloton/rapid-mmm/issues/123)). From
+  0.11.0 to 0.12.3 the report ended with a Python math error when a channel's
+  middle return across the models was zero or below it. Robyn in particular
+  can give a channel no effect at all.
+  - Slide 10 puts such a channel on the bottom edge of its chart and says why.
+  - A response curve that falls below zero is drawn that way, on slide 12 and
+    on the channel's page.
+  - The channel's page said a return of zero had "room to grow". It now says
+    that nothing shows room to grow.
+  - When no channel's return is above zero, the report stops and says so. Its
+    slides rank the channels, and there would be nothing to rank.
+- **The dashboard names no best channel when a model has none.** With no
+  channel's return above zero, pages up to 0.12.3 still named the channel with
+  the highest ROI, the largest media contributor and the channel to put most of
+  the money into. The page now says that no channel's ROI is above zero, that
+  none adds to the outcome, and how much spend the budget plan leaves unspent.
+  A channel with a return below zero is also left out of the sentences on
+  saturation and S-shaped curves, which describe curves that rise. A page with
+  every channel above zero reads as before.
+- The web page's cover read "prepared forBusiness F". The space is back.
 - **The budget scenarios show how far each grade lets spend move in a
   quarter** (part of [issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).
   Business E's best case raised TV, graded C, by 50% with no warning, while
@@ -425,6 +446,13 @@ have the details. All data in the repo is synthetic.
 
 ### Added
 
+- **The report's cover can say who prepared it.** Save your name, and your
+  email if you like, as `profile.json` in Rapid MMM's user folder:
+  `{"name": "Jane Smith", "email": "jane.smith@example.com"}`. The cover then
+  reads "prepared by Jane Smith · jane.smith@example.com" under the client's
+  name, in the web page, the PDF and the PowerPoint, in English and French.
+  Without a name there is no such line. The steps are in
+  [commands](docs/commands.md#report).
 - **The data check looks for figures that seem wrong,** and warns about:
   - a week of spend far above the rest of its column;
   - weeks of zero spend inside a channel that is nearly always on, when the gap
@@ -498,6 +526,11 @@ have the details. All data in the repo is synthetic.
   gap in a Robyn fit that held weeks out, or anything in an export that
   doesn't record its weeks. If you fitted a model without running
   `rapid-mmm check` first, run it on that file.
+- **The dashboard contacts nobody.** It used to load Chart.js from
+  cdn.jsdelivr.net, which told that service the reader's IP address. Chart.js
+  4.6.2 is now in the package, with its licence, and inside every page, so
+  the charts also draw offline. Each page is about 215 KB larger. Pages built
+  with an earlier version still load it from jsDelivr: build them again.
 
 ### Docs
 

@@ -1283,20 +1283,25 @@ def deep_dives(f: Facts) -> list[Slide]:
                                                      for k, v in fs.items()), sep=" · "))
         # response curve: each model's point curve, in the period's currency
         series = []
-        xmax = ymax = 0.0
+        xmax = ymax = ymin = 0.0
         for m in has:
             pts = m.results.channels[c].response_curve
             if not pts:
                 continue
             xmax = max(xmax, pts[-1][0])
-            ymax = max(ymax, max(p[1] for p in pts))
+            ymax, ymin = max(ymax, max(p[1] for p in pts)), min(ymin, min(p[1] for p in pts))
             series.append((m, pts))
-        curve = {"series": [], "ymax": ymax * 1.08 or 1, "xticks": [], "yticks": [], "today": 0.0, "today_label": ""}
+        curve = {"series": [], "ymax": ymax * 1.08 or (0.0 if ymin else 1), "xticks": [], "yticks": [],
+                 "today": 0.0, "today_label": ""}
         if series:
             curve["series"] = [{"name": _ename(m), "colour": ENGINE_COLOUR.get(m.engine, "#0B1F33"),
                                 "x": [p[0] / xmax for p in pts], "y": [p[1] for p in pts], "sw": 2.2}
                                for m, pts in series]
             curve["yticks"] = [[x, fmt.tick(x)] for x in _ticks(ymax * 1.08, 3)]
+            if ymin:        # a curve that falls below zero takes the axis with it (0.12.4)
+                curve["ymin"] = ymin * 1.08
+                curve["yticks"] += [[-x, fmt.tick(-x)] for x in _ticks(-ymin * 1.08, 3)[1:]
+                                    if x > (ymax - ymin) / 20]
             curve["xticks"] = [[x / xmax, fmt.tick(x)] for x in _ticks(xmax, 3)]
             curve["today"] = f.spend[c] / xmax
             curve["today_label"] = t("curves.today", amount=fmt.compact(f.spend[c]))
@@ -1310,8 +1315,11 @@ def deep_dives(f: Facts) -> list[Slide]:
         if nxt is None:
             sat = t("dive.no_next")
         else:
-            sat = t("dive.next_low" if nxt < avg / 2 else "dive.next_flat" if nxt < avg else "dive.next_room",
-                    next=fmt.ratio(nxt), average=fmt.ratio(avg), graded=rules.graded("D"),
+            # Both print as 0.00 or less: no return to flatten or to grow (0.12.4).
+            sat = t("dive.next_zero" if max(nxt, avg) < 0.005 else
+                    "dive.next_low" if nxt < avg / 2 else "dive.next_flat" if nxt < avg else "dive.next_room",
+                    next=fmt.ratio(nxt), average=fmt.ratio(avg), same=fmt.ratio(nxt) == fmt.ratio(avg),
+                    graded=rules.graded("D"),
                     tail={"D": "weak", "C": "likely"}.get(g, "none"))
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  t("dive.many", n=len(pairs), a=f.low(pairs[0]), b=f.low(pairs[1])))

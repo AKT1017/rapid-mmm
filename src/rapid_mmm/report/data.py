@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from .. import currencies, data_check, data_file, i18n, outcomes, regions
-from ..errors import UserFacingError, UserFileNotFoundError, UserValueError, require_extra
+from ..errors import UserFacingError, UserFileNotFoundError, UserValueError, require_extra, user_data_dir
 from ..evidence import UNBEATEN, Benchmark, folder_kind, media_adds, unbeaten
 from ..i18n import DEFAULT, PSEUDO, resolve, t
 from ..results import MMMResults, quantile
@@ -398,6 +398,28 @@ class Inputs:
     def per_model(self, channel: str, attr: str) -> list[float]:
         return [getattr(m.channels[channel], attr) for m in self.models.values()
                 if channel in m.channels and getattr(m.channels[channel], attr) is not None]
+
+
+PROFILE = "profile.json"
+
+
+def prepared_by() -> tuple[dict | None, str]:
+    """The name and email for the cover's "prepared by" line, from
+    ``profile.json`` in the user folder, read each time so that a deleted
+    profile is gone from the next report. ``{"name", "email"}``, or None
+    without a name: no line, and no message. When the file can't be read, a
+    note for the person building the report says so. Nothing else in the
+    file reaches a report."""
+    path = user_data_dir() / PROFILE
+    try:
+        saved = json.loads(path.read_text(encoding="utf-8-sig"))
+        name, email = (" ".join((saved.get(k) or "").split()) for k in ("name", "email"))
+    except FileNotFoundError:
+        return None, ""
+    except (OSError, ValueError, AttributeError):
+        return None, (f'the cover has no "prepared by" line: {PROFILE}, which holds your name, can\'t be read. '
+                      f"It is in {path.parent}.")
+    return ({"name": name, "email": email} if name else None), ""
 
 
 def run_language(run_path: str | Path, lang: str | None = None) -> str:

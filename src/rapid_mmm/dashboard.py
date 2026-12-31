@@ -3,9 +3,8 @@
     rapid-mmm-dashboard --models data --out site
 
 Every number on the page comes from results.py and compare.py, the same code
-behind the MCP tools, embedded as JSON. The page loads one script from
-outside, a pinned Chart.js from jsDelivr (with a subresource-integrity hash),
-and makes no other requests. The scenario planner's maths (interpolation,
+behind the MCP tools, embedded as JSON. Chart.js is in the page too
+(dashboard_assets/chartjs), so the page makes no requests. The scenario planner's maths (interpolation,
 synergy, per-draw totals, quantiles) is ported to JS in
 dashboard_assets/mmm.js; tests/test_dashboard_parity.py checks that it agrees
 with results.run_scenario.
@@ -39,10 +38,7 @@ from .textfiles import write_text
 
 ASSETS = Path(__file__).resolve().parent / "dashboard_assets"
 
-CHART_JS_VERSION = "4.6.2"
-CHART_JS_URL = f"https://cdn.jsdelivr.net/npm/chart.js@{CHART_JS_VERSION}/dist/chart.umd.min.js"
-# SHA-256 of that file, as published by jsDelivr's package API.
-CHART_JS_SRI = "sha256-PyiPTyaILCa1iTH7WGqbTzA3C13jjWncAFsL0FsI4RM="
+CHART_JS = ASSETS / "chartjs"         # version, source and checksums: SHA256SUMS there
 
 # Per-channel limits the Optimiser tab offers; None is "No limit".
 OPTIMIZER_LIMITS = (0.1, 0.2, 0.3, None)
@@ -1093,11 +1089,21 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             given=given, lo=lo is not None and per_unit(m, lo), hi=hi is not None and per_unit(m, hi),
             level=_pct(s.get("ci_level")), n=ms.get(m).n_draws)
 
-    tops = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"])["channel"] for m in names}
+    # With no return above zero a model has no best channel: at zero they all
+    # tie, and below it the "highest" is the one that costs least (0.12.4).
+    best = {m: max(pm[m]["roi"].values(), key=lambda x: x["roi"]) for m in names}
+    tops = {m: x["channel"] for m, x in best.items() if x["roi"] > 0}
+    none = [m for m in names if m not in tops]
+    part = bool(tops and none)          # said of some models, so they are named
     if len(set(tops.values())) == 1:
-        roi = [t("dash.top_same", name=L(next(iter(tops.values()))), n=len(names))]
-    else:
+        roi = [t("dash.top_same", name=L(next(iter(tops.values()))), n=len(tops), part=part, models=J(tops))]
+    elif tops:
         roi = [t("dash.top_apart", list=listed(t("dash.top_says", model=L(m), name=L(c)) for m, c in tops.items()))]
+    else:
+        roi = []
+    if none:
+        # "Or", since "in both models" can be read as "in one of them there is one".
+        roi.append(t("dash.top_none", n=len(none), part=part, models=i18n.join([L(m) for m in none], "or")))
     cmp = payload["compare"]
     if cmp:
         # The report's cross-check wording (compare.agreement_clause): a
@@ -1141,14 +1147,16 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
     for m in names:
         c = pm[m]["contribution"]
         top = max(c["channels"], key=lambda x: x["incremental_outcome"])
-        tk["contribution"][m] = t(
+        tk["contribution"][m] = t("dash.no_contribution", named=len(names) > 1, model=L(m), outcome=called(m)) \
+            if top["incremental_outcome"] <= 0 else t(
             "dash.contribution", named=len(names) > 1, model=L(m), share=_pct(c["baseline_share"]),
             outcome=called(m), name=L(top["channel"]), top=_pct(top["share_of_total"]),
             synergy=bool(c["interactions"]), extra=_pct(sum(i["share_of_total"] or 0 for i in c["interactions"])))
 
-        rois = pm[m]["roi"]
+        # A curve that only falls neither saturates nor "rises first" (0.12.4).
+        rois = {n: x for n, x in pm[m]["roi"].items() if x["roi"] > 0}
         ratio = {n: x["mroi"] / x["roi"] for n, x in rois.items()
-                 if x["mroi"] is not None and x["roi"]}
+                 if x["mroi"] is not None}
         lines = []
         if ratio:
             sat = min(ratio, key=ratio.get)
@@ -1168,10 +1176,14 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             moves = sorted(o["channels"], key=lambda x: x["scenario_spend"] - x["current_spend"])
             cut, add = moves[0], moves[-1]
             delta = cut["current_spend"] - cut["scenario_spend"]
-            line = t("dash.optimizer", limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
+            # No channel gets more, so there is no "most into": the money cut stays unspent.
+            raises = add["scenario_spend"] > add["current_spend"] * (1 + 1e-6) or not o["optimizer"]["unallocated"]
+            line = t("dash.optimizer" if raises else "dash.optimizer_unspent",
+                     limit=key if key in (GRADE_LIMIT, NO_LIMIT) else "share",
                      pct=key not in (GRADE_LIMIT, NO_LIMIT) and _pct(float(key)), model=L(m),
                      moved=money(delta, cur), out_of=L(cut["channel"]), into=L(add["channel"]),
-                     gains=o["total_change"] >= 0, change=outcome(m, o["total_change"]),
+                     unspent=money(o["optimizer"]["unallocated"], cur), gains=o["total_change"] >= 0,
+                     change=outcome(m, o["total_change"]),
                      how_sure=bool(gain_text(o)), gain=gain_text(o))
             c = plans.get("p10")
             if c and not plans_differ(plans):
@@ -1292,6 +1304,15 @@ def _embedded(obj: dict) -> str:
     return json.dumps(obj, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
 
 
+def chart_library() -> str:
+    """Chart.js for the page's own <script>, with its licences. The last
+    line's source map is left out: it names a file the page doesn't have."""
+    code = re.sub(r"\n//# sourceMappingURL=\S+\s*$", "\n", (CHART_JS / "chart.umd.min.js").read_text(encoding="utf-8"))
+    notices = "\n\n".join((CHART_JS / f"LICENSE-{name}.txt").read_text(encoding="utf-8").strip()
+                          for name in ("chartjs", "kurkle-color"))
+    return f"/*\nChart.js and @kurkle/color, which it includes:\n\n{notices}\n*/\n{code}"
+
+
 def render(payload: dict, title: str | None = None, texts: dict | None = None) -> str:
     template = (ASSETS / "template.html").read_text(encoding="utf-8")
     texts = texts or page_texts([i18n.DEFAULT], {}, i18n.DEFAULT)
@@ -1303,9 +1324,8 @@ def render(payload: dict, title: str | None = None, texts: dict | None = None) -
         "__DIR__": texts["languages"][lang]["dir"],
         "__TITLE__": _html_escape(shown),
         "__TITLED__": "" if title else 'data-text="page.title"',
-        "__CHART_URL__": CHART_JS_URL,
-        "__CHART_SRI__": CHART_JS_SRI,
         "/*__CSS__*/": (ASSETS / "style.css").read_text(encoding="utf-8"),
+        "/*__CHART_JS__*/": chart_library(),
         "/*__MMM_JS__*/": (ASSETS / "mmm.js").read_text(encoding="utf-8"),
         "/*__I18N_JS__*/": (ASSETS / "i18n.js").read_text(encoding="utf-8"),
         "/*__APP_JS__*/": (ASSETS / "app.js").read_text(encoding="utf-8"),

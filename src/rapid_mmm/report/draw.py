@@ -112,10 +112,15 @@ def draw_cover(c: Canvas, s: Slide, top: float):
         tw = text_width(d["agency"], "xb", 16, 0.2)
         c.rect(L, 64, tw + 28, 38, stroke="#FFFFFF", sw=2)
         c.text(L + 14, 64 + 25, d["agency"], 16, "xb", "#FFFFFF", ls=0.2)
-    pre = f"{t('draw.prepared_for')} "
     cw = text_width(d["client"], "b", 16)
     c.text(R - cw, 64 + 25, d["client"], 16, "b", "#FFFFFF")
-    c.text(R - cw, 64 + 25, pre, 16, "r", MUTED2, "end")
+    # The space is in the place, not the text: a browser drops one at the end (0.12.4).
+    c.text(R - cw - text_width(" ", "r", 16), 64 + 25, t("draw.prepared_for"), 16, "r", MUTED2, "end")
+    who = d.get("prepared_by")
+    if who:          # only when the person building the report gave a name (0.12.4)
+        email = [(f" · {who['email']}", "r", MUTED2)] if who["email"] else []
+        c.runs(R, 64 + 25 + 11, CW, [(f"{t('draw.prepared_by')} ", "r", MUTED2), (who["name"], "b", "#FFFFFF"), *email],
+               16, lh=1.4, anchor="end")
     y = 230.0
     c.text(L, y + 16, d["eyebrow"], 16, "b", "#5EEAD4", ls=0.18)
     y += 16 + 22 + 6
@@ -676,13 +681,13 @@ def draw_curves(c: Canvas, s: Slide, top: float):
         c.text(x + 18 + 40, top + 18 + 22, p["channel"], 21, "b", INK)
         gx0, gx1 = x + 70, x + w - 18
         gy0, gy1 = top + 70, top + h - 90 - more
-        X, Y = p["xmax"], p["ymax"]
+        X, Y, low = p["xmax"], p["ymax"], p.get("ymin", 0.0)
 
         def px(v):
             return gx0 + v / X * (gx1 - gx0)
 
         def py(v):
-            return gy1 - v / Y * (gy1 - gy0)
+            return gy1 - (v - low) / (Y - low) * (gy1 - gy0)
         c.rect(px(p["today"]) - 1, gy0, 2, gy1 - gy0, fill="#99F6E4")
         c.text(px(p["today"]) + 6, gy0 + 14, p["today_label"], 14, "r", MUTED)
         for v, lab in p["yticks"]:
@@ -690,7 +695,7 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             c.text(gx0 - 6, py(v) + 5, lab, 14, "r", MUTED, "end")
         for v, lab in p["xticks"]:      # the last one ends with the plot: centred, it left the card
             c.text(px(v), gy1 + 20, lab, 14, "r", MUTED, "end" if v == X else "middle")
-        cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=0.0, ymax=Y,
+        cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=low, ymax=Y,
                       series=[{"name": ln.get("name", ""), "x": ln["x"], "y": ln["y"], "colour": ln["colour"],
                                "sw": 2.5} for ln in p["lines"]])
         for ln in p["lines"]:
