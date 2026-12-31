@@ -332,15 +332,36 @@ def test_models_json_for_sample_b():
     assert ms.model_health("hb")["what_media_adds"]["comparable"] is True
 
 
+def _assert_sample_truth(actual, expected):
+    """Allow platform rounding only in floating-point values, never in the seed."""
+    assert type(actual) is type(expected)
+    if isinstance(expected, dict):
+        assert actual.keys() == expected.keys()
+        for key in expected:
+            _assert_sample_truth(actual[key], expected[key])
+    elif isinstance(expected, list):
+        assert len(actual) == len(expected)
+        for a, b in zip(actual, expected):
+            _assert_sample_truth(a, b)
+    elif isinstance(expected, float):
+        assert actual == pytest.approx(expected, rel=1e-12, abs=0)
+    else:
+        assert actual == expected
+
+
 def test_sample_b_regenerates_from_its_seed(tmp_path):
-    """data/hb is exactly what generate_hb_data.py writes from SAMPLE_SEED."""
+    """data/hb matches the generator apart from floating-point rounding in truth.json."""
     pytest.importorskip("numpy")
     sys.path.insert(0, str(ROOT / "scripts"))
     import generate_hb_data as gen
 
     gen.write_dataset(gen.simulate(gen.SAMPLE_SEED, noise_sd=gen.SAMPLE_NOISE_SD), tmp_path,
                       sampling=gen.SAMPLE_SAMPLING)
-    for name in ("weekly.csv", "creatives.csv", "truth.json", "hb_config.json"):
+    _assert_sample_truth(
+        json.loads((tmp_path / "truth.json").read_text(encoding="utf-8")),
+        json.loads((HB / "truth.json").read_text(encoding="utf-8")),
+    )
+    for name in ("weekly.csv", "creatives.csv", "hb_config.json"):
         a = (tmp_path / name).read_bytes().replace(bytes((13, 10)), bytes((10,)))
         b = (HB / name).read_bytes().replace(bytes((13, 10)), bytes((10,)))
         assert a == b, name
