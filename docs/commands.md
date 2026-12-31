@@ -122,7 +122,7 @@ Engines, in short
     PyMC-Marketing: not installed. Fix: rapid-mmm setup pymc
     Google Meridian: needs AVX2, or use the Colab notebook. How: https://github.com/dataloton/rapid-mmm/blob/main/docs/engines.md#if-this-computer-lacks-avx2
     Robyn: its Python package isn't installed; R not found. Fix: rapid-mmm setup robyn; install R
-  Warning: 1 engine is ready. With fewer than two, agreement isn't checked and no grade goes above Unclear. Add PyMC-Marketing: rapid-mmm setup pymc
+  Warning: 1 engine is ready. With fewer than two, agreement can't be checked. A grade above Unclear needs that check, and others. Add PyMC-Marketing: rapid-mmm setup pymc
 ```
 
 An engine that `rapid-mmm setup` put in its own environment in the

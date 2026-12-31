@@ -16,6 +16,7 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- `rapid-mmm doctor` now explains that engine agreement alone cannot raise a grade above Unclear ([#161](https://github.com/dataloton/rapid-mmm/issues/161)).
 - The doctor PyMC-Marketing timeout test now scopes its `subprocess.run` stub
   to the import command so macOS `sysctl` calls do not overwrite the recorded
   timeout ([issue 189](https://github.com/dataloton/rapid-mmm/issues/189)).
