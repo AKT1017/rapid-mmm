@@ -535,15 +535,16 @@ def draw_divider(c: Canvas, s: Slide, top: float):
 def line_chart(c: Canvas, p: dict, x0, y0, w, h):
     """``series`` [{"name", "colour", "x": [0..1], "y": [...], "sw"}],
     ``yticks`` [[v, label]], ``xticks`` [[0..1, label]], ``ymax``, optional
-    ``band`` [x0, x1, label] (0..1)."""
+    ``band`` [x0, x1, label] (0..1) and ``ymin``, below zero for a curve
+    that falls."""
     gx0, gx1, gy0, gy1 = x0 + 56, x0 + w - 10, y0 + 8, y0 + h - 30
-    Y = p["ymax"]
+    Y, low = p["ymax"], p.get("ymin", 0.0)
 
     def px(v):
         return gx0 + v * (gx1 - gx0)
 
     def py(v):
-        return gy1 - max(0.0, v) / Y * (gy1 - gy0)
+        return gy1 - (max(low, v) - low) / (Y - low) * (gy1 - gy0)
     if p.get("band"):
         a, b, lab = p["band"]
         c.rect(px(a), gy0, px(b) - px(a), gy1 - gy0, fill="#FEF3C7")
@@ -553,8 +554,8 @@ def line_chart(c: Canvas, p: dict, x0, y0, w, h):
         c.text(gx0 - 8, py(v) + 5, lab, 13, "r", MUTED, "end")
     for v, lab in p["xticks"]:
         c.text(px(v), gy1 + 20, lab, 13, "r", MUTED, "middle")
-    cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=1.0, ymin=0.0, ymax=Y,
-                  series=[{"name": se.get("name", ""), "x": se["x"], "y": [max(0.0, v) for v in se["y"]],
+    cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=1.0, ymin=low, ymax=Y,
+                  series=[{"name": se.get("name", ""), "x": se["x"], "y": [max(low, v) for v in se["y"]],
                            "colour": se["colour"], "sw": se.get("sw", 2.0), "op": se.get("opacity", 1.0)}
                           for se in p["series"]])
     for se in p["series"]:

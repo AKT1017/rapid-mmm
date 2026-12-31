@@ -16,6 +16,7 @@ from statistics import median
 from .. import grades, i18n, outcomes, regions
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..design import DEFAULT_PRE_WEEKS, FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
+from ..errors import UserValueError
 from ..evidence import unbeaten
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
                       identifiability_reason, one_engine_note)
@@ -1359,8 +1360,12 @@ def investment_map(f: Facts) -> Slide:
     step = 10 ** math.floor(math.log10(xmax / 4))
     step = next(s * step for s in (1, 2, 4, 5, 10) if xmax / (s * step) <= 5)
     xt = [i * step for i in range(int(xmax // step) + 1)]
-    # The reference's 0.3-14 range, widened when a channel's middle value falls outside it.
-    ylo = min(0.3, min(f.roi_mid.values()) / 1.6)
+    # The reference's 0.3-14 range, widened when a channel's middle value falls
+    # outside it. A log scale starts above zero, so a return that prints as
+    # 0.0, or one below zero, leaves the range alone: its bubble sits on the
+    # bottom edge, and the text beside the chart says so (0.12.4).
+    edge = [c for c in f.channels if f.roi_mid[c] < 0.05]
+    ylo = min([0.3, *(f.roi_mid[c] / 1.6 for c in f.channels if c not in edge)])
     yhi = max(14.0, max(f.roi_mid.values()) * 1.6)
     so = []
     level = [fmt.ratio(v, 1) for v in f.roi_mid.values()].count(fmt.ratio(f.roi_mid[top], 1)) > 1
@@ -1382,6 +1387,7 @@ def investment_map(f: Facts) -> Slide:
                        "xlabel": t("map.xlabel", unit=fmt.unit(f.inp.currency)), "ylabel": t("map.ylabel"),
                        "side": [[t("map.read"), t("map.read_text")],
                                 ["", t("map.faded" if f.graded else "map.faded_ungraded")],
+                                *([["", t("map.off_scale", names=f.lows(edge), n=len(edge))]] if edge else []),
                                 *([["", gone]] if gone else []),
                                 *([[t("map.so_what"), seq(*so)]] if so else [])]},
                  footnotes=[t("map.footnote", be=fmt.ratio(f.be), margin=rules.margin_label(f.inp.margin))])
@@ -1483,22 +1489,26 @@ def curves(f: Facts) -> Slide:
         lines = []
         cur = f.spend[c]
         xmax = cur * 3
-        ymax = 0.0
+        ymax = ymin = 0.0
         for m in f.models:
             ch = m.results.channels[c]
             xs = [xmax * i / 40 for i in range(41)]
             ys = [ch.predict(x) for x in xs]
-            ymax = max(ymax, max(ys))
+            ymax, ymin = max(ymax, max(ys)), min(ymin, min(ys))
             lines.append({"engine": m.engine, "colour": ENGINE_COLOUR.get(m.engine, "#64748B"),
                           "x": xs, "y": ys})
         mr = f.mroi[c]
         rr = f.inp.per_model(c, "roi")
+        # The axis goes below zero with a curve that does, and a channel with
+        # no effect in any model is a flat line on the zero (0.12.4).
+        ymax, ymin = ymax * 1.05, ymin * 1.05
         panels.append({"chart": "line_xy", "channel": f.lab(c), "grade": f.grade[c], "lines": lines,
-                       "xmax": xmax, "ymax": ymax * 1.05, "today": cur,
+                       "xmax": xmax, "ymax": ymax if ymax or ymin else 1, **({"ymin": ymin} if ymin else {}),
+                       "today": cur,
                        "today_label": t("curves.today", amount=fmt.compact(cur)),
                        "xticks": [[0, "0"], [xmax / 2, fmt.tick(xmax / 2)], [xmax, fmt.tick(xmax)]],
-                       "yticks": [[0, "0"], [ymax * 1.05 / 2, fmt.tick(ymax * 1.05 / 2)],
-                                  [ymax * 1.05, fmt.tick(ymax * 1.05)]],
+                       "yticks": [[0, "0"], *([v, fmt.tick(v)] for v in (ymax / 2, ymax, ymin)
+                                              if abs(v) > (ymax - ymin) / 20)],
                        "note": emphasis(t("curves.note", next=fmt.ratio_range(min(mr), max(mr)) if mr else fmt.na(),
                                           average=fmt.ratio_range(min(rr), max(rr))))})
     shown = big or best
@@ -1695,6 +1705,12 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
         return slides, ["Every model fails the shared health standard: only the cover and a notice are shown."]
     from . import appendix
     f = Facts(inp)
+    if f.channels and max(f.roi_mid.values()) <= 0:
+        raise UserValueError(
+            what="no channel's return is above zero, so the models find no gain from any media.",
+            why="the report ranks channels by what they bring in, and there is nothing to rank.",
+            next_step="if this was a short trial fit, run a full one. If one model is at fault, take it out of "
+                      "the run file's models. Then build the report again.")
     slides, notes = [], []
     for b in BUILDERS[:BUILDERS.index(curves) + 1] + [appendix.scenarios_overview] \
             + BUILDERS[BUILDERS.index(curves) + 1:]:

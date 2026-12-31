@@ -676,13 +676,13 @@ def draw_curves(c: Canvas, s: Slide, top: float):
         c.text(x + 18 + 40, top + 18 + 22, p["channel"], 21, "b", INK)
         gx0, gx1 = x + 70, x + w - 18
         gy0, gy1 = top + 70, top + h - 90 - more
-        X, Y = p["xmax"], p["ymax"]
+        X, Y, low = p["xmax"], p["ymax"], p.get("ymin", 0.0)
 
         def px(v):
             return gx0 + v / X * (gx1 - gx0)
 
         def py(v):
-            return gy1 - v / Y * (gy1 - gy0)
+            return gy1 - (v - low) / (Y - low) * (gy1 - gy0)
         c.rect(px(p["today"]) - 1, gy0, 2, gy1 - gy0, fill="#99F6E4")
         c.text(px(p["today"]) + 6, gy0 + 14, p["today_label"], 14, "r", MUTED)
         for v, lab in p["yticks"]:
@@ -690,7 +690,7 @@ def draw_curves(c: Canvas, s: Slide, top: float):
             c.text(gx0 - 6, py(v) + 5, lab, 14, "r", MUTED, "end")
         for v, lab in p["xticks"]:      # the last one ends with the plot: centred, it left the card
             c.text(px(v), gy1 + 20, lab, 14, "r", MUTED, "end" if v == X else "middle")
-        cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=0.0, ymax=Y,
+        cid = c.chart("xy", (gx0, gy0, gx1 - gx0, gy1 - gy0), xmin=0.0, xmax=X, ymin=low, ymax=Y,
                       series=[{"name": ln.get("name", ""), "x": ln["x"], "y": ln["y"], "colour": ln["colour"],
                                "sw": 2.5} for ln in p["lines"]])
         for ln in p["lines"]:

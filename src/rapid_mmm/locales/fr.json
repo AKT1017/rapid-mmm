@@ -445,6 +445,7 @@
   "map.read_text": {"text": "Plus haut : meilleur rendement pour chaque {spent_in, select, none {unité dépensée} other {{one}}} ; plus à droite : plus de dépenses ; bulle plus grosse : plus de chiffre d'affaires généré.", "status": "machine draft, needs native review", "source": "766b8ea6"},
   "map.faded": {"text": "Les bulles estompées sont de niveau C ou D : elles servent à choisir les tests, pas à déplacer de l'argent. Les contours en pointillés sont de niveau D : les données ne permettent pas encore de les distinguer.", "status": "machine draft, needs native review", "source": "9a89ce13"},
   "map.faded_ungraded": {"text": "Toutes les bulles sont estompées : les canaux n'ont pas encore de niveau de preuve. Elles servent à choisir les tests, pas à déplacer de l'argent.", "status": "machine draft, needs native review", "source": "2f23bf3c"},
+  "map.off_scale": {"text": "Cette échelle commence au-dessus de zéro : {names} {n, plural, one {se trouve} other {se trouvent}} donc sur le bord inférieur du graphique.", "status": "machine draft, needs native review", "source": "a00aa1d1"},
   "map.so_what": {"text": "Ce qu'il faut retenir", "status": "machine draft, needs native review", "source": "21147a30"},
   "map.footnote": {"text": "Seuil de rentabilité : {be} {margin} (paramètre).", "status": "machine draft, needs native review", "source": "e9db5256"},
 
@@ -1074,6 +1075,7 @@
   "dive.no_next": {"text": "Aucun rendement marginal exporté.", "status": "machine draft, needs native review", "source": "fc89a187"},
   "dive.next_low": {"text": "{one_more} de plus rapporte {next}, moins de la moitié de la moyenne ({average}) : les rendements sont déjà nettement décroissants{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}.", "status": "machine draft, needs native review", "source": "fe6544f2"},
   "dive.next_flat": {"text": "{one_more} de plus rapporte {next}, contre {average} en moyenne : les rendements fléchissent{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}.", "status": "machine draft, needs native review", "source": "bd2971d7"},
+  "dive.next_zero": {"text": "{one_more} de plus rapporte {next}{same, select, true {, comme la moyenne} other {, contre {average} en moyenne}} : rien n'indique ici une marge de progression.", "status": "machine draft, needs native review", "source": "9499c451"},
   "dive.next_room": {"text": "{one_more} de plus rapporte {next}, autant ou plus que la moyenne ({average} ; les milieux des modèles diffèrent) : il reste une marge de progression{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}.", "status": "machine draft, needs native review", "source": "b1fe2787"},
   "dive.use_A": {"text": "À utiliser pour déplacer du budget.", "status": "machine draft, needs native review", "source": "7599ffec"},
   "dive.use_B": {"text": "À utiliser pour déplacer du budget, dans les bornes.", "status": "machine draft, needs native review", "source": "2a31d5fd"},

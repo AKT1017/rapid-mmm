@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1978 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -394,6 +394,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `map.read_text` | `` Higher is a better return per {one_more}; further right is more spend; bigger bubbles drove more revenue. `` | `` Plus haut : meilleur rendement pour chaque {spent_in, select, none {unité dépensée} other {{one}}} ; plus à droite : plus de dépenses ; bulle plus grosse : plus de chiffre d'affaires généré. `` |
 | draft | `map.faded` | `` Faded bubbles are graded C or D: use them to choose tests, not to move money. Dashed outlines are D: the data can't separate them yet. `` | `` Les bulles estompées sont de niveau C ou D : elles servent à choisir les tests, pas à déplacer de l'argent. Les contours en pointillés sont de niveau D : les données ne permettent pas encore de les distinguer. `` |
 | draft | `map.faded_ungraded` | `` Every bubble is faded: the channels aren't graded yet, so use them to choose tests, not to move money. `` | `` Toutes les bulles sont estompées : les canaux n'ont pas encore de niveau de preuve. Elles servent à choisir les tests, pas à déplacer de l'argent. `` |
+| draft | `map.off_scale` | `` This scale starts above zero, so {names} {n, plural, one {sits} other {sit}} on the bottom edge of the chart. ``<br>beside the chart, for channels with a return of about zero or below it | `` Cette échelle commence au-dessus de zéro : {names} {n, plural, one {se trouve} other {se trouvent}} donc sur le bord inférieur du graphique. `` |
 | draft | `map.so_what` | `` So what ``<br>heading: what this means for the reader | `` Ce qu'il faut retenir `` |
 | draft | `map.footnote` | `` Profit breakeven {be} {margin} (setting). ``<br>margin: at a 40% margin | `` Seuil de rentabilité : {be} {margin} (paramètre). `` |
 | draft | `agreement.disagree` | `` the models diverge on {names} `` | `` les modèles divergent sur {names} `` |
@@ -1082,6 +1083,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1976 texts are re
 | draft | `dive.no_next` | `` No marginal return exported. `` | `` Aucun rendement marginal exporté. `` |
 | draft | `dive.next_low` | `` The next {one_more} returns {next}, under half the average {average}: spend is well into diminishing returns{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}. `` | `` {one_more} de plus rapporte {next}, moins de la moitié de la moyenne ({average}) : les rendements sont déjà nettement décroissants{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}. `` |
 | draft | `dive.next_flat` | `` The next {one_more} returns {next} against an average of {average}: returns are flattening{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}. `` | `` {one_more} de plus rapporte {next}, contre {average} en moyenne : les rendements fléchissent{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}. `` |
+| draft | `dive.next_zero` | `` The next {one_more} returns {next}{same, select, true {, and so does the average} other { and the average is {average}}}: nothing here shows room to grow. ``<br>a channel with a return of about zero or below it; same: the two figures print alike | `` {one_more} de plus rapporte {next}{same, select, true {, comme la moyenne} other {, contre {average} en moyenne}} : rien n'indique ici une marge de progression. `` |
 | draft | `dive.next_room` | `` The next {one_more} returns {next}, at or above the average {average} (the models' middles differ): room to grow{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}. `` | `` {one_more} de plus rapporte {next}, autant ou plus que la moyenne ({average} ; les milieux des modèles diffèrent) : il reste une marge de progression{tail, select, weak {, mais ce canal est {graded}} likely {, probablement} other {}}. `` |
 | draft | `dive.use_A` | `` Use it to move budget. `` | `` À utiliser pour déplacer du budget. `` |
 | draft | `dive.use_B` | `` Use it to move budget, within the bands. `` | `` À utiliser pour déplacer du budget, dans les bornes. `` |

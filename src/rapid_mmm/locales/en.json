@@ -432,6 +432,7 @@
   "map.read_text": {"text": "Higher is a better return per {one_more}; further right is more spend; bigger bubbles drove more revenue."},
   "map.faded": {"text": "Faded bubbles are graded C or D: use them to choose tests, not to move money. Dashed outlines are D: the data can't separate them yet."},
   "map.faded_ungraded": {"text": "Every bubble is faded: the channels aren't graded yet, so use them to choose tests, not to move money."},
+  "map.off_scale": {"text": "This scale starts above zero, so {names} {n, plural, one {sits} other {sit}} on the bottom edge of the chart.", "note": "beside the chart, for channels with a return of about zero or below it"},
   "map.so_what": {"text": "So what", "note": "heading: what this means for the reader"},
   "map.footnote": {"text": "Profit breakeven {be} {margin} (setting).", "note": "margin: at a 40% margin"},
 
@@ -1070,6 +1071,7 @@
   "dive.no_next": {"text": "No marginal return exported."},
   "dive.next_low": {"text": "The next {one_more} returns {next}, under half the average {average}: spend is well into diminishing returns{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}."},
   "dive.next_flat": {"text": "The next {one_more} returns {next} against an average of {average}: returns are flattening{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}."},
+  "dive.next_zero": {"text": "The next {one_more} returns {next}{same, select, true {, and so does the average} other { and the average is {average}}}: nothing here shows room to grow.", "note": "a channel with a return of about zero or below it; same: the two figures print alike"},
   "dive.next_room": {"text": "The next {one_more} returns {next}, at or above the average {average} (the models' middles differ): room to grow{tail, select, weak {, but this channel is {graded}} likely {, probably} other {}}."},
   "dive.use_A": {"text": "Use it to move budget."},
   "dive.use_B": {"text": "Use it to move budget, within the bands."},

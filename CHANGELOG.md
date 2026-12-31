@@ -139,6 +139,18 @@ have the details. All data in the repo is synthetic.
 - **Slide 10 no longer shows "So what" with nothing under it**
   ([issue 84](https://github.com/dataloton/rapid-mmm/issues/84)). On business
   F's first run neither of its two sentences applied, and the heading stayed.
+- **A channel with no return no longer stops the client report**
+  ([issue 123](https://github.com/dataloton/rapid-mmm/issues/123)). From
+  0.11.0 to 0.12.3 the report ended with a Python math error when a channel's
+  middle return across the models was zero or below it. Robyn in particular
+  can give a channel no effect at all.
+  - Slide 10 puts such a channel on the bottom edge of its chart and says why.
+  - A response curve that falls below zero is drawn that way, on slide 12 and
+    on the channel's page.
+  - The channel's page said a return of zero had "room to grow". It now says
+    that nothing shows room to grow.
+  - When no channel's return is above zero, the report stops and says so. Its
+    slides rank the channels, and there would be nothing to rank.
 - **The budget scenarios show how far each grade lets spend move in a
   quarter** (part of [issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).
   Business E's best case raised TV, graded C, by 50% with no warning, while

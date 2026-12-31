@@ -1106,3 +1106,32 @@ and then `kpi` had the same 1,723 texts.
   config can't settle it either, so the message then says to rename the column.
 
 Tests: `tests/test_report_counts.py`.
+
+## A return of zero or less
+
+*2026-12-30, v0.12.4.* Slide 10 draws returns on a logarithmic scale, and the
+logarithm of zero stopped the whole report
+([issue 123](https://github.com/dataloton/rapid-mmm/issues/123)). Robyn can give
+a channel no effect at all, and a short trial fit can do the same.
+
+The crash was the smallest part of it. With it fixed, reports on business F's
+Robyn fit, with some channels set to zero or below, showed four more faults:
+
+- slide 12 divided by zero when the channel with no effect was the largest
+  budget;
+- a curve below zero ran off slide 12, and the channel's page drew it flat at
+  zero;
+- the channel's page said "The next dollar returns 0.00, at or above the average
+  0.00 […]: room to grow";
+- with no channel above zero, the headlines still named one that "drove the most
+  revenue".
+
+The bubble sits on the bottom edge and a sentence says why. The curves' axes go
+below zero when a curve does. With no return above zero the report stops, since
+no wording saves a page that ranks channels when there is nothing to rank.
+
+A stop's advice is a claim too. I wanted this one to send people to the
+dashboard, and the dashboard for such a run said "Online video has the highest
+ROI" when all four channels tied. So the advice stayed out.
+
+Tests: `tests/test_zero_return.py`.
