@@ -1,6 +1,6 @@
 # Review checklist: Français (`fr`)
 
-Written by `scripts/translations.py`; don't edit it here. 0 of 1978 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
+Written by `scripts/translations.py`; don't edit it here. 0 of 1979 texts are reviewed. The rest are machine drafts that need a native speaker, and the report's and the dashboard's footers say so.
 
 ## How to review
 
@@ -518,6 +518,7 @@ Written by `scripts/translations.py`; don't edit it here. 0 of 1978 texts are re
 | draft | `none.refit_regions` | `` A region in its data is missing from the model: refit it with version 0.12.3 or later, then check its health again. `` | `` Il manque au modèle une région présente dans ses données : le réajuster avec la version 0.12.3 ou une version ultérieure, puis revérifier sa fiabilité. `` |
 | draft | `none.notice` | `` No model passes the health standard ({n, spell} checked), so this report shows no returns yet. `` | `` Aucun modèle n'atteint la norme de fiabilité (nombre vérifié : {n, spell}) : ce rapport ne montre donc encore aucun rendement. `` |
 | draft | `none.footnote` | `` A model that fails health is never shown as a number. `` | `` Un modèle qui échoue aux contrôles de fiabilité n'est jamais présenté sous forme de chiffre. `` |
+| draft | `draw.prepared_by` | `` prepared by ``<br>before the name of the person who prepared the report, on the cover | `` préparé par `` |
 | draft | `draw.prepared_for` | `` prepared for ``<br>before the client's name on the cover | `` préparé pour `` |
 | draft | `draw.decision` | `` THE DECISION `` | `` LA DÉCISION `` |
 | draft | `draw.path` | `` PATH TO YES ``<br>heading: what would turn this answer into a yes | `` POUR ARRIVER AU OUI `` |

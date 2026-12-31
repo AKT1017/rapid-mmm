@@ -196,7 +196,7 @@ starts one, then asks for its state every second. One job runs at a time.
 - **The email has one use:** beside the name on the report's "prepared by"
   line. The field says so: "Optional. Shown beside your name on your reports'
   prepared by line. Kept on this computer; Rapid MMM never sends it." The
-  report has no such line today, so it is [a step of its own](#9-order-of-work).
+  report has that line from 0.12.4 ([commands](../commands.md#report)).
   Without a name there is no line, and without an email it shows the name.
 - **Nothing else in the profile reaches a report**, and none of it goes into
   an error log, `doctor --report`, an export or a question. A test looks for

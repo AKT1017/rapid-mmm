@@ -575,6 +575,7 @@
   "none.notice": {"text": "Aucun modèle n'atteint la norme de fiabilité (nombre vérifié : {n, spell}) : ce rapport ne montre donc encore aucun rendement.", "status": "machine draft, needs native review", "source": "a4e35645"},
   "none.footnote": {"text": "Un modèle qui échoue aux contrôles de fiabilité n'est jamais présenté sous forme de chiffre.", "status": "machine draft, needs native review", "source": "f631b863"},
 
+  "draw.prepared_by": {"text": "préparé par", "status": "machine draft, needs native review", "source": "f2a2c29b"},
   "draw.prepared_for": {"text": "préparé pour", "status": "machine draft, needs native review", "source": "c62eff08"},
   "draw.decision": {"text": "LA DÉCISION", "status": "machine draft, needs native review", "source": "78cfad07"},
   "draw.path": {"text": "POUR ARRIVER AU OUI", "status": "machine draft, needs native review", "source": "f39a108b"},

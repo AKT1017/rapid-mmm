@@ -1135,3 +1135,16 @@ dashboard, and the dashboard for such a run said "Online video has the highest
 ROI" when all four channels tied. So the advice stayed out.
 
 Tests: `tests/test_zero_return.py`.
+
+## A space at the end of a text
+
+*2026-12-30, v0.12.4.* The cover drew "prepared for " and then the client's name
+beside it. A browser drops a space at the end of an SVG text, so the web page
+read "prepared forBusiness F". The PDF and the PowerPoint keep the space, and the
+tests on the text saw it too, so only the page itself showed the fault.
+
+The label now ends one space's width before the name. Two texts that read as one
+line get their gap from where they are placed.
+
+Test: `test_the_space_before_the_clients_name_is_in_the_place_not_the_text` in
+`tests/test_prepared_by.py`.

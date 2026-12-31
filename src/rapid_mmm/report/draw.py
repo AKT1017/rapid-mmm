@@ -112,10 +112,15 @@ def draw_cover(c: Canvas, s: Slide, top: float):
         tw = text_width(d["agency"], "xb", 16, 0.2)
         c.rect(L, 64, tw + 28, 38, stroke="#FFFFFF", sw=2)
         c.text(L + 14, 64 + 25, d["agency"], 16, "xb", "#FFFFFF", ls=0.2)
-    pre = f"{t('draw.prepared_for')} "
     cw = text_width(d["client"], "b", 16)
     c.text(R - cw, 64 + 25, d["client"], 16, "b", "#FFFFFF")
-    c.text(R - cw, 64 + 25, pre, 16, "r", MUTED2, "end")
+    # The space is in the place, not the text: a browser drops one at the end (0.12.4).
+    c.text(R - cw - text_width(" ", "r", 16), 64 + 25, t("draw.prepared_for"), 16, "r", MUTED2, "end")
+    who = d.get("prepared_by")
+    if who:          # only when the person building the report gave a name (0.12.4)
+        email = [(f" · {who['email']}", "r", MUTED2)] if who["email"] else []
+        c.runs(R, 64 + 25 + 11, CW, [(f"{t('draw.prepared_by')} ", "r", MUTED2), (who["name"], "b", "#FFFFFF"), *email],
+               16, lh=1.4, anchor="end")
     y = 230.0
     c.text(L, y + 16, d["eyebrow"], 16, "b", "#5EEAD4", ls=0.18)
     y += 16 + 22 + 6

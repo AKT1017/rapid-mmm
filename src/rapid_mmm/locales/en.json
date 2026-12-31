@@ -562,6 +562,7 @@
   "none.notice": {"text": "No model passes the health standard ({n, spell} checked), so this report shows no returns yet."},
   "none.footnote": {"text": "A model that fails health is never shown as a number."},
 
+  "draw.prepared_by": {"text": "prepared by", "note": "before the name of the person who prepared the report, on the cover"},
   "draw.prepared_for": {"text": "prepared for", "note": "before the client's name on the cover"},
   "draw.decision": {"text": "THE DECISION"},
   "draw.path": {"text": "PATH TO YES", "note": "heading: what would turn this answer into a yes"},
