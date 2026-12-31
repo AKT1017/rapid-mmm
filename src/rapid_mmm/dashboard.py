@@ -1102,7 +1102,8 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
     else:
         roi = []
     if none:
-        roi.append(t("dash.top_none", n=len(none), part=part, models=J(none)))
+        # "Or", since "in both models" can be read as "in one of them there is one".
+        roi.append(t("dash.top_none", n=len(none), part=part, models=i18n.join([L(m) for m in none], "or")))
     cmp = payload["compare"]
     if cmp:
         # The report's cross-check wording (compare.agreement_clause): a
@@ -1152,9 +1153,10 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
             outcome=called(m), name=L(top["channel"]), top=_pct(top["share_of_total"]),
             synergy=bool(c["interactions"]), extra=_pct(sum(i["share_of_total"] or 0 for i in c["interactions"])))
 
-        rois = pm[m]["roi"]
+        # A curve that only falls neither saturates nor "rises first" (0.12.4).
+        rois = {n: x for n, x in pm[m]["roi"].items() if x["roi"] > 0}
         ratio = {n: x["mroi"] / x["roi"] for n, x in rois.items()
-                 if x["mroi"] is not None and x["roi"]}
+                 if x["mroi"] is not None}
         lines = []
         if ratio:
             sat = min(ratio, key=ratio.get)
@@ -1164,7 +1166,7 @@ def takeaways(ms: ModelSet, payload: dict) -> dict:
                 and not x["curve_shape"]["concave"]]
         if bent:
             lines.append(t("dash.s_shaped", names=J(bent), n=len(bent)))
-        if lines and m in tops:         # a curve that only falls neither saturates nor "rises first"
+        if lines:
             tk["curves"][m] = seq(*lines)
 
         cur = pm[m]["summary"]["currency"]

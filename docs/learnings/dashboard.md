@@ -475,7 +475,12 @@ two returns, so the sentence was already left out, and a check at zero alone
 missed it.
 
 A model with nothing above zero now gets sentences of its own, and beside other
-models it is named. With one channel above zero the page reads as before, which a
-test holds word for word.
+models it is named. Channels at or below zero are left out of the sentences on
+saturation, also when another channel is above it. With one channel above zero
+and the others at zero the page reads as before, which a test holds word for
+word.
+
+"No channel's ROI is above zero in both models" can be read as "one of them has
+one", so it says "in either model", and "in PyMC or Robyn" for two of three.
 
 Tests: `tests/test_dashboard_zero_return.py`.

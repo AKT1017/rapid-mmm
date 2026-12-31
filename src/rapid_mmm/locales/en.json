@@ -1381,7 +1381,7 @@
   "dash.lacks_some": {"text": "{model} doesn't include {names} ({spend} of spend), so its totals can't be set beside those of a model that does.", "optional": ["n"], "note": "when another model lacks a channel too; n: the channels in names, for a language whose verb or pronoun depends on it"},
   "dash.limit_missing": {"text": "{n, plural, one {The limit for {names} uses its grade from the models that include it.} other {The limits for {names} use their grades from the models that include them.}}", "note": "after the limits, for channels some model lacks"},
   "dash.top_same": {"text": "{name} has the highest ROI in {part, select, true {{models}} other {{n, plural, =1 {the model} =2 {both models} other {every model}}}}"},
-  "dash.top_none": {"text": "no channel's ROI is above zero in {part, select, true {{models}} other {{n, plural, =1 {the model} =2 {both models} other {every model}}}}"},
+  "dash.top_none": {"text": "no channel's ROI is above zero in {part, select, true {{models}} other {{n, plural, =1 {the model} =2 {either model} other {any model}}}}"},
   "dash.top_apart": {"text": "The models disagree on the best channel: {list}"},
   "dash.top_says": {"text": "{model} says {name}"},
   "dash.in_model": {"text": "{names} in {model}"},

@@ -1382,7 +1382,7 @@
   "dash.lacks_some": {"text": "{model} n'inclut pas {names} ({spend} de dépenses) : ses totaux ne se comparent donc pas à ceux d'un modèle qui {n, plural, one {l'} other {les }}inclut.", "status": "machine draft, needs native review", "source": "e669fbfa"},
   "dash.limit_missing": {"text": "{n, plural, one {La limite de {names} suit son niveau de preuve chez les modèles qui l'incluent.} other {Les limites de {names} suivent leurs niveaux de preuve chez les modèles qui les incluent.}}", "status": "machine draft, needs native review", "source": "ef437251"},
   "dash.top_same": {"text": "{name} a le ROI le plus élevé dans {part, select, true {{models}} other {{n, plural, =1 {le modèle} =2 {les deux modèles} other {tous les modèles}}}}", "status": "machine draft, needs native review", "source": "6b4ac848"},
-  "dash.top_none": {"text": "aucun canal n'a un ROI supérieur à zéro dans {part, select, true {{models}} other {{n, plural, =1 {le modèle} =2 {les deux modèles} other {tous les modèles}}}}", "status": "machine draft, needs native review", "source": "a10fc04f"},
+  "dash.top_none": {"text": "aucun canal n'a un ROI supérieur à zéro{part, select, true { dans {models}} other {{n, plural, =1 { dans le modèle} other {, quel que soit le modèle}}}}", "status": "machine draft, needs native review", "source": "c6e25810"},
   "dash.top_apart": {"text": "Les modèles ne désignent pas le même meilleur canal : {list}", "status": "machine draft, needs native review", "source": "f5da20bb"},
   "dash.top_says": {"text": "{name} selon {model}", "status": "machine draft, needs native review", "source": "f570023d"},
   "dash.in_model": {"text": "{names} dans {model}", "status": "machine draft, needs native review", "source": "46cee7de"},

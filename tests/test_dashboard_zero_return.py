@@ -14,13 +14,14 @@ import re
 import pytest
 
 from dashboard_helpers import ROOT, embedded, node, read_page  # noqa: F401
-from rapid_mmm import dashboard
+from rapid_mmm import dashboard, i18n
 from rapid_mmm.models import ModelSet
 from test_zero_return import CHANNELS, run_file
 
 ZERO = dict.fromkeys(CHANNELS, 0.0)
 BELOW = dict.fromkeys(CHANNELS, -0.2)
 ONE_ABOVE = {c: 0.0 for c in CHANNELS if c != "tv"}
+ONE_ABOVE_REST_BELOW = {c: -0.2 for c in CHANNELS if c != "tv"}
 NOTHING_ABOVE = {"zero": ZERO, "below": BELOW, "some of each": {"tv": 0.0, "olv": -0.1, "search": 0.0, "social": -0.3}}
 RANKS = re.compile("highest ROI|largest media contributor|most into|closest to saturation|rise before they fall")
 
@@ -58,6 +59,16 @@ def test_no_channel_is_named_when_none_is_above_zero(said, returns):
     assert not RANKS.search(json.dumps(t))
 
 
+TV_ALONE = {"robyn_fit": (
+    "In Robyn, TV is closest to saturation: its next unit of spend returns 1.64, against 1.00 on average. TV's "
+    "curve is S-shaped: returns on extra spend rise before they fall, so marginal ROI isn't lowest at the top.")}
+
+
+def test_a_curve_below_zero_is_left_out_of_the_curves_sentences(said):
+    """It named online video, below zero, as the closest to saturation."""
+    assert said(ONE_ABOVE_REST_BELOW)[1]["curves"] == TV_ALONE
+
+
 def test_one_channel_above_zero_reads_as_before(said):
     t = said(ONE_ABOVE)[1]
     assert t["roi"] == "TV has the highest ROI in the model."
@@ -65,9 +76,7 @@ def test_one_channel_above_zero_reads_as_before(said):
     assert t["optimizer"]["robyn_fit"]["0.3"] == (
         "Within ±30% per channel, Robyn would move about C$2.62M out of Paid search and most into TV, for an expected "
         "gain of C$9.98M (a gain in 11 of 13 models). The cautious plan is the same.")
-    assert t["curves"] == {"robyn_fit": (
-        "In Robyn, TV is closest to saturation: its next unit of spend returns 1.64, against 1.00 on average. TV's "
-        "curve is S-shaped: returns on extra spend rise before they fall, so marginal ROI isn't lowest at the top.")}
+    assert t["curves"] == TV_ALONE
 
 
 SHOWN = {
@@ -76,8 +85,8 @@ SHOWN = {
            "C$3.35M (a gain in 9 of 13 models)."),
     "fr": ("Aucun canal n'a un ROI supérieur à zéro dans le modèle.",
            "Aucun canal ne contribue au total (chiffre d'affaires) dans le modèle.",
-           "À ±30 % par canal, Robyn n'augmenterait aucun canal et laisserait 13,47 M $CA non dépensés, pour un gain "
-           "attendu de 3,35 M $CA (un gain dans 9 modèles sur 13)."),
+           "À ±30 % par canal, Robyn n'augmenterait aucun canal et laisserait 13,47 M $CA non dépensés, pour un "
+           "gain attendu de 3,35 M $CA (un gain dans 9 modèles sur 13)."),
 }
 
 
@@ -123,9 +132,18 @@ def test_a_model_with_nothing_above_zero_is_named_beside_the_others(three):
     assert one["contribution"]["pymc"] == before["contribution"]["pymc"]
     two = flat(three, "robyn", "pymc")
     assert two["roi"].startswith(
-        "Search has the highest ROI in Meridian; no channel's ROI is above zero in PyMC and Robyn; ")
+        "Search has the highest ROI in Meridian; no channel's ROI is above zero in PyMC or Robyn; ")
 
 
-def test_every_model_with_nothing_above_zero(three):
-    t = flat(three, "robyn", "pymc", "meridian")
-    assert t["roi"].startswith("No channel's ROI is above zero in every model")
+@pytest.mark.parametrize("lang, models, text", [
+    ("en", ("pymc", "robyn"), "No channel's ROI is above zero in either model"),
+    ("en", ("meridian", "pymc", "robyn"), "No channel's ROI is above zero in any model"),
+    ("fr", ("pymc", "robyn"), "Aucun canal n'a un ROI supérieur à zéro, quel que soit le modèle"),
+    ("fr", ("meridian", "pymc", "robyn"), "Aucun canal n'a un ROI supérieur à zéro, quel que soit le modèle"),
+])
+def test_with_several_models_none_of_them_has_one(three, lang, models, text):
+    """"In both models" could be read as "one of them has one"."""
+    ms = ModelSet({m: three[0].models[m] for m in models}, {})
+    with i18n.use(lang):
+        t = flat((ms, dashboard.build_payload(ms)), *models)
+    assert re.match(re.escape(text) + r"\s?[;.]", t["roi"]), t["roi"]
