@@ -9,7 +9,9 @@ folder. Two tools can't answer on business F and run on other committed
 data, said in their section: get_mta_crosscheck on sample A (the only one
 with MTA evidence) and the creative-level answer of
 get_creative_effectiveness on hb_sample (the only export with creative
-tables). analyze_experiment's reads need the pyfixest extra; without it the
+tables). list_models also runs on sample A (for Robyn's pareto_models,
+benchmark and MTA entries) and hb_sample (for creatives and synergies).
+analyze_experiment's reads need the pyfixest extra; without it the
 committed schema is kept and the script says so, while its A/A read (no
 extra) is still called and checked against that schema.
 
@@ -84,6 +86,8 @@ def calls(work: Path) -> list[Call]:
     return [
         Call("list_models"),
         Call("list_models", label="with an engine set up and not fitted yet", env={"MMM_DATA_DIR": _one_fitted(work)}),
+        Call("list_models", label="on sample A", env={"MMM_DATA_DIR": sample_a}),
+        Call("list_models", label="on hb_sample", env={"MMM_MODELS": creative}),
         Call("list_channels"),
         Call("get_model_summary"),
         Call("get_model_summary", {"model": "pymc_fit"}),

@@ -16,6 +16,9 @@ have the details. All data in the repo is synthetic.
 
 ### Fixed
 
+- The doctor PyMC-Marketing timeout test now scopes its `subprocess.run` stub
+  to the import command so macOS `sysctl` calls do not overwrite the recorded
+  timeout ([issue 189](https://github.com/dataloton/rapid-mmm/issues/189)).
 - The Windows install-command test now accepts wrapped pip help output
   ([issue 97](https://github.com/dataloton/rapid-mmm/issues/97)).
 - **The report scenario tests now skip as a whole file without python-pptx**
@@ -24,11 +27,21 @@ have the details. All data in the repo is synthetic.
   it the file reports a skip with the reason instead of most of its tests
   failing; the one calibration-refused test that loads a report skips the same
   way. CI still requires the extra through `REQUIRE_REPORT=1`.
+- **The [`list_models` schema](docs/schemas/list_models.json) now accepts
+  forecasts and multi-touch attribution entries** ([issue 163](https://github.com/dataloton/rapid-mmm/issues/163)).
+  The [response guide](docs/tool_responses.md#list_models) also covers
+  Robyn's Pareto models, creatives and channel synergies. The tool's
+  answers are unchanged.
 
 - `rapid-mmm check` no longer rounds a warning up to its own limit
   ([issue 148](https://github.com/dataloton/rapid-mmm/issues/148)). On
   business D, online video's variation now reads 0.097 instead of 0.10.
   The same fix applies to the share of weeks on air.
+
+- **`init` and the data check now warn about French competitor spend**
+  ([issue 162](https://github.com/dataloton/rapid-mmm/issues/162)).
+  They warn when you set `Dépenses concurrent TV` as your own media.
+  A name such as `concurrent_users` still gets no warning.
 
 - **The client report now counts all of a channel's spend columns**
   ([issue 142](https://github.com/dataloton/rapid-mmm/issues/142)). For models
