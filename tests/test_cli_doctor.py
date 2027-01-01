@@ -207,14 +207,19 @@ def test_pymc_marketing_broken_by_arviz_14_names_the_cause_and_the_fix(capsys, m
     assert states["pymc"] == "broken"
 
 
-def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monkeypatch):
+@pytest.mark.parametrize("platform", ["win32", "linux", "darwin"])
+def test_a_pymc_marketing_import_that_takes_too_long_is_not_checked(capsys, monkeypatch, platform):
+    monkeypatch.setattr(errors, "this_platform", lambda: platform)
     fake_extras(monkeypatch, installed=["pymc"])
     monkeypatch.setattr(doctor, "_import_error", REAL_IMPORT_CHECK)
+    real_run = subprocess.run
     asked = {}
 
     def slow(command, **kwargs):
-        asked["timeout"] = kwargs.get("timeout")
-        raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+        if len(command) >= 3 and list(command[:2]) == [sys.executable, "-c"] and "import pymc_marketing" in command[2]:
+            asked["timeout"] = kwargs.get("timeout")
+            raise subprocess.TimeoutExpired(command, kwargs.get("timeout"))
+        return real_run(command, **kwargs)
     monkeypatch.setattr(doctor.subprocess, "run", slow)
     code, out = run(capsys, "doctor")
     assert code == 0
@@ -437,12 +442,13 @@ def test_fewer_than_two_ready_engines_is_a_warning(capsys, monkeypatch, tmp_path
     word = grades.GRADE_WORDS[grades.NOT_ASSESSED_CAP["agreement"]]
     got = summary(capsys, monkeypatch, tmp_path, installed=["hb"], unavailable=NO_AVX2)
     assert got[0] == "Ready: hb"
-    assert got[-1] == (f"Warning: 1 engine is ready. With fewer than two, agreement isn't checked and no grade goes "
-                       f"above {word}. Add PyMC-Marketing: rapid-mmm setup pymc")
+    assert got[-1] == ("Warning: 1 engine is ready. With fewer than two, agreement can't be checked. "
+                       f"A grade above {word} needs that check, and others. Add PyMC-Marketing: rapid-mmm setup pymc")
     got = summary(capsys, monkeypatch, tmp_path, installed=[], unavailable=NO_AVX2)
     assert got[0] == "Ready: none"
-    assert got[-1].startswith("Warning: no engine is ready.")
-    assert got[-1].endswith("Add hb and PyMC-Marketing: rapid-mmm setup hb, then rapid-mmm setup pymc")
+    assert got[-1] == ("Warning: no engine is ready. With fewer than two, agreement can't be checked. "
+                       f"A grade above {word} needs that check, and others. "
+                       "Add hb and PyMC-Marketing: rapid-mmm setup hb, then rapid-mmm setup pymc")
 
 
 @pytest.mark.parametrize("r, ready, why", [

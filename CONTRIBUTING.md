@@ -9,16 +9,23 @@ read this page and the [code of conduct](CODE_OF_CONDUCT.md) first.
   **Report a vulnerability** ([SECURITY.md](SECURITY.md)), never in a
   public issue.
 
+## Before you start
+
+An issue with someone assigned is being worked on. Before starting on any
+other, comment on it and wait for me to assign it to you, so nobody does
+the same work twice.
+
 ## Setup
 
-Rapid MMM needs Python 3.12 or 3.13.
+Rapid MMM needs Python 3.12 or later (tested on 3.12 to 3.15). Meridian
+installs only on 3.12 or 3.13, and PyMC-Marketing on 3.12 to 3.14.
 
 ```powershell
 git clone https://github.com/dataloton/rapid-mmm.git
 cd rapid-mmm
 py -3.12 -m venv .venv
 .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"
+pip install -e ".[dev,report]"
 ```
 
 On macOS or Linux, use `python3.12 -m venv .venv` and

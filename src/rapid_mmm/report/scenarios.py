@@ -847,8 +847,10 @@ class Scenarios:
 
 
 def engines_of(inp) -> list[EngineCurves]:
+    """The models the plans are worked out on: those with every channel. One
+    without a channel would leave its budget out of every plan (0.12.4)."""
     out = []
-    for m in inp.models.values():
+    for m in inp.whole():
         pw = m.results.period_weeks
         out.append(EngineCurves(m.key, m.engine, m.results, 52 / pw if pw else 1.0))
     return out
@@ -858,7 +860,7 @@ def from_inputs(inp) -> Scenarios:
     """Every preset's plans for a report, and the engines' agreement on the
     allocation under "Optimized flat" (with the constraints, when set)."""
     engines = engines_of(inp)
-    ch = inp.channels()
+    ch = inp.every_channel()
     pool = Pool(engines, ch)
     spec = inp.run.get("scenarios") or {}
     raw = spec.get("constraints")
@@ -872,7 +874,7 @@ def from_inputs(inp) -> Scenarios:
     flat = next((p for p in ps if p["key"] == "flat"), ps[0])
     agree = agreement(engines, ch, flat, cons, inp.margin) if len(engines) > 1 else None
     return Scenarios(pool, cons, results, agree,
-                     all(m.results.period_weeks for m in inp.models.values()))
+                     all(m.results.period_weeks for m in inp.whole()))
 
 
 # --------------------------------------------------------------- agreement

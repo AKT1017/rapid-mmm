@@ -496,7 +496,10 @@ def model_entries(name: str, results, model_info: Mapping, channels, uncalibrate
                                  "after": results.channel_roi(c["channel"])["roi"],
                                  "prior_median": converted_prior_median(c["prior"])}
                   for c in cal["converted"]
-                  if c.get("prior", {}).get("distribution") in ("LogNormal", "TruncatedNormal")}
+                  # Only a channel both fits have can be compared: a pair
+                  # without it stopped grading with "Unknown channel" (0.12.4).
+                  if c["channel"] in uncalibrated.channels and c["channel"] in results.channels
+                  and c.get("prior", {}).get("distribution") in ("LogNormal", "TruncatedNormal")}
         po = signals.prior_overridden(shifts)
         if po["fired"]:
             for ch, m in po["values"]["move_share"].items():
@@ -1068,11 +1071,11 @@ def grade_dataset(diagnosis_config: str | Path, models: Mapping[str, Mapping], *
                         fired.append(("experiment-readout-confounded", f"readout {rid} flagged"))
             # Why the prior-overridden check can't run, or None: one value for
             # the KB note and the not-assessed cap (v0.12).
-            prior_na = ("graded without the uncalibrated fit this export's prior was converted from, "
-                        "so whether the prior moved the estimate wasn't checked"
-                        if unc is None and ch in {c.get("channel") for c in
-                                                  (calibration_record(mi) or {}).get("converted") or []}
-                        else None)
+            converted = ch in {c.get("channel") for c in (calibration_record(mi) or {}).get("converted") or []}
+            prior_na = (("graded without the uncalibrated fit this export's prior was converted from, "
+                         if unc is None else grades.PAIR_LACKS_CHANNEL)
+                        + "so whether the prior moved the estimate wasn't checked"
+                        if converted and (unc is None or ch not in unc.channels) else None)
             kb_caps = [caps[e][0] for e, _ in fired if caps.get(e, (None,))[0]]
             kb = _comp(grades.kb_level(kb_caps), "lowest grade_cap among the entries firing" if kb_caps
                        else "no capping entry fires",

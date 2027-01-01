@@ -958,3 +958,194 @@ map's box are checked as exact sentences on business C, D and E and sample A,
 and on made-up returns for each case.
 
 Tests: `tests/test_strongest_channel.py`.
+
+## A channel one model lacks still costs money
+
+*2026-12-29, v0.12.4.* The report compared the channels every model has, which
+is right for a comparison. It used the same list for the spend, and that was
+wrong ([issue 141](https://github.com/dataloton/rapid-mmm/issues/141)). With
+CRM taken out of business E's Meridian results, the cover said nine channels
+and 74.3M, and nothing in the report said a channel was missing.
+
+- **Two lists, two uses.** `Inputs.channels()` is what can be ranked and
+  graded. `Inputs.every_channel()` is what the business spent money on.
+  `missing_channels()` is the difference, with the models that lack each one.
+- **A total needs a model with every channel.** A model without TV may credit
+  TV's effect to another channel or to its base sales. Its revenue from media
+  is then about something else, so the report leaves that model out of the
+  totals and says which ones it used.
+- **Name it where the reader looks.** The missing channel can be the largest
+  budget. The summary says so in its findings, and a footnote isn't enough.
+- **Two names for one channel look like two missing channels.** With `social`
+  in one model and `facebook` and `instagram` in another, no model has every
+  channel. The report stops and asks for one name. Adding the three would
+  count the same spend twice.
+- **A bar of zero width can't be hovered.** The dashboard's contributions
+  chart gave 0% for a channel the model doesn't have. It now has no bar, and
+  the line above the chart says "TV: not in this model".
+
+Tests: `tests/test_missing_channel.py`, `tests/test_report_text_gaps.py`.
+
+## A slide is laid out for the longest name
+
+*2026-12-30, v0.12.4.* Slide 16 gave each region a card in a single row
+([issue 85](https://github.com/dataloton/rapid-mmm/issues/85)). Four regions
+fitted, 12 covered each other and ran off the page. Slide 12 left room for one
+line of its notes, and the longer ones took two
+([issue 191](https://github.com/dataloton/rapid-mmm/issues/191)).
+
+- **The drawing says whether it fits.** `breakdown` asks
+  `draw_appendix.region_cards_fit`, which draws the slide on a spare canvas, and
+  takes three regions fewer until it does. A fixed number of cards would be
+  wrong as soon as a name takes two lines or a note on a missing model needs
+  room.
+- **The type stays the same size.** What gives is the height of the cards, then
+  their number. When one name needs two lines, every card gets room for two, so
+  the percentages stay level.
+- **Real names are longer than they look.** A card has 208 px for the name.
+  "Newfoundland and Labrador" takes 237 and "Provence-Alpes-Côte d'Azur" 243.
+  They break at a space or after a hyphen.
+- **A shortened name still has to name its region.** "…" is only for a name that
+  two lines can't hold. Two names that start alike keep their last words, then
+  their last letters, and at worst their place in the list.
+- **The search for a cut that fits has to end.** The first version tried one cut
+  after another until one fitted. On a card without room for a single letter it
+  never stopped, and its memory grew to 7 GB. It now goes through a fixed list,
+  and when nothing fits the name is "… 3", its place in the list. No card is
+  that narrow today, but a change to the layout could make one.
+- **Regions that share a card share a total.** Its percentage divides their
+  media revenue together by their revenue together. For the eight smallest on
+  business D that gives 15%, where the average of their percentages gives 16%.
+- **Right words can still be drawn over each other.** The first tests read every
+  name and figure and passed with the revenue on top of a name's second line.
+  They now check that no two texts on a card touch, that a note is clear of the
+  cards above it, and that the plots on slide 12 are shorter only when a note
+  needs the line.
+
+Tests: `tests/test_slide_layout.py`.
+
+## A limit stated on one page binds the others
+
+*2026-12-29, v0.12.4.* Business E's TV is graded C, and its page says to move
+at most 5% of its spend a quarter. The scenarios slide raised TV by 50% with no
+flag, because only a D had one
+([issue 143](https://github.com/dataloton/rapid-mmm/issues/143)).
+
+- **The flag gives the pace.** The scenarios are yearly plans and the limits
+  are per quarter, so a move past the limit isn't wrong, only slower. Each step
+  is a share of the spend at the time: a 23% rise at 15% a quarter takes two
+  quarters, a 50% cut at 5% takes 14. The note says the yearly figures apply
+  once every move is complete.
+- **Compare what the reader sees.** "+15%" beside "at most 15% a quarter" would
+  look like a mistake, so the limit is judged on the rounded figure.
+- **Explain only what is shown.** The note says "Moves graded D are flagged"
+  only when a D flag is on the slide. Business F has no D and used to say it.
+- **More flags need more room.** Business D's cards grew by two lines and its
+  region table would have run into the note. A fixed four rows was only what
+  fitted at the time. The slide now measures the page it laid out, shows as
+  many regions as fit, and counts the rest in the note.
+- **Colour is a second signal.** Amber for the pace, red for "test first" and
+  "beyond observed spend". The words carry the meaning, and the amber text has
+  a contrast of 5.7 to 1.
+
+Tests: `tests/test_quarterly_limits.py`.
+
+## No currency isn't the dollar
+
+*2026-12-30, v0.12.4.* The report took its currency from the run file, else from
+the first model that passed its health check. If that model named none, English
+and French wrote "$"
+([issue 144](https://github.com/dataloton/rapid-mmm/issues/144)). So one export
+from an older version was enough to put a business in euros in dollars, although
+its other models said EUR.
+
+- **Ask every model.** `currencies.of_run` takes the currency any model names,
+  else the run file's. Two models that differ stop, since nothing converts them.
+- **A run file can't relabel an amount.** The first version let it win over
+  models that agreed, so amounts recorded in EUR were shown as CAD without a
+  word. It now stops and names both.
+- **Stop only for what is shown.** The first version also stopped for a model
+  left out for its health, on a page that holds none of its amounts. It is asked
+  last, and only for the currency's name: it was fitted on the same data.
+- **Print nothing rather than a guess.** With no currency the amounts have no
+  symbol, "$1" becomes "unit spent", and a note says why.
+- **A word can hold a currency too.** English said "the next dollar" and "each
+  media dollar" under a € sign. The catalogue now chooses by the run's currency,
+  through words that `i18n.t` fills in by itself (`i18n.MONEY`), so no caller
+  can forget them.
+- **A test can hold a fault.** One expected "$1" for a run with no currency,
+  because 0.12.2 had written that rule down. The rule was wrong, so the test
+  changed with it.
+- **A rare wording is laid out too.** "unité dépensée" is longer than "$", and in
+  French one line of the executive slide ran out of its card. The test for text
+  that leaves the slide passed. It now checks the card as well.
+
+The check on translations asks for each value the English shows. It now takes any
+of the four words for money where the English has one, since French says "1 $ de
+plus" for "the next dollar". A translation with none of them still fails.
+
+Tests: `tests/test_run_currency.py`, `tests/test_i18n.py`.
+
+## A report written for money stops on a count
+
+*2026-12-30, v0.12.4.* The report never read the outcome's label. For a model of
+orders it wrote "Media earned about $2.40 for every $1 spent"
+([issue 153](https://github.com/dataloton/rapid-mmm/issues/153)). Labelling the
+exports correctly didn't help: business C's report on copies labelled `revenue`
+and then `kpi` had the same 1,723 texts.
+
+- **Stop, and say where the figures can be read.** Profit, breakeven and the
+  budget advice have no meaning without the value of an order, so the report
+  can't be repaired by changing words. The dashboard shows a count properly.
+- **One rule for every page.** The stop asks `outcomes.counts`, as the dashboard
+  and a scheduled refresh do, so they can't disagree about the same export.
+- **Ask every model in the run,** also one left out for its health. They all
+  explain the same outcome.
+- **The advice has to work.** `--outcome revenue` settles hb, PyMC-Marketing and
+  Robyn. Meridian has no such option, and for a column such as `Commandes` its
+  config can't settle it either, so the message then says to rename the column.
+
+Tests: `tests/test_report_counts.py`.
+
+## A return of zero or less
+
+*2026-12-30, v0.12.4.* Slide 10 draws returns on a logarithmic scale, and the
+logarithm of zero stopped the whole report
+([issue 123](https://github.com/dataloton/rapid-mmm/issues/123)). Robyn can give
+a channel no effect at all, and a short trial fit can do the same.
+
+The crash was the smallest part of it. With it fixed, reports on business F's
+Robyn fit, with some channels set to zero or below, showed four more faults:
+
+- slide 12 divided by zero when the channel with no effect was the largest
+  budget;
+- a curve below zero ran off slide 12, and the channel's page drew it flat at
+  zero;
+- the channel's page said "The next dollar returns 0.00, at or above the average
+  0.00 […]: room to grow";
+- with no channel above zero, the headlines still named one that "drove the most
+  revenue".
+
+The bubble sits on the bottom edge and a sentence says why. The curves' axes go
+below zero when a curve does. With no return above zero the report stops, since
+no wording saves a page that ranks channels when there is nothing to rank.
+
+A stop's advice is a claim too. This one sends people to the dashboard when the
+result is right, and the dashboard for such a run said "Online video has the
+highest ROI" when all four channels tied. The advice went in only once
+[the page was right](dashboard.md#a-best-of-needs-something-above-zero).
+
+Tests: `tests/test_zero_return.py`.
+
+## A space at the end of a text
+
+*2026-12-30, v0.12.4.* The cover drew "prepared for " and then the client's name
+beside it. A browser drops a space at the end of an SVG text, so the web page
+read "prepared forBusiness F". The PDF and the PowerPoint keep the space, and the
+tests on the text saw it too, so only the page itself showed the fault.
+
+The label now ends one space's width before the name. Two texts that read as one
+line get their gap from where they are placed.
+
+Test: `test_the_space_before_the_clients_name_is_in_the_place_not_the_text` in
+`tests/test_prepared_by.py`.

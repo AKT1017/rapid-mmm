@@ -314,6 +314,23 @@ def test_new_identifiability_rules_fire(tmp_path):
     assert _status(tmp_path / "rare", df, "identifiability.weeks_on_air")["status"] == "warn"
 
 
+def test_business_d_variation_stays_below_the_printed_limit(d_res):
+    finding = d_res["identifiability.within_region"]["finding"]
+    assert "OLV (cv 0.097)" in finding and "Display (cv 0.04)" in finding
+    assert "(under 0.10)" in finding
+
+
+@pytest.mark.parametrize("weeks,on,shown", [(156, 15, "9.6%"), (201, 20, "just under 10%")])
+def test_weeks_on_air_stay_below_the_printed_limit(tmp_path, weeks, on, shown):
+    df = clean_panel().iloc[:weeks].copy()
+    df["geo"] = "north"
+    df["date"] = pd.date_range("2023-01-02", periods=weeks, freq="7D").strftime("%Y-%m-%d")
+    df["display_spend"] = np.where(np.arange(weeks) < on, 1000.0, 0.0)
+    check = _status(tmp_path, df, "identifiability.weeks_on_air")
+    assert f"Display in {shown} of weeks (under 10%)" in check["finding"]
+    assert check["details"]["on_air_share"]["display"] == round(on / weeks, 3)
+
+
 def test_pair_after_carryover_and_condition_number(tmp_path):
     df = clean_panel()
     df["social_spend"] = df.groupby("geo").tv_spend.shift(1).fillna(0.0) * 0.3   # social follows TV a week later

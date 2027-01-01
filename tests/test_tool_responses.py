@@ -1,9 +1,9 @@
 """The published response formats (docs/tool_responses.md, docs/schemas/)
 match what the tools answer.
 
-`scripts/tool_responses.py` calls every server tool on the default sample
-(business F; MTA on sample A, which has MTA evidence) and writes the docs
-and one JSON Schema per tool. Here every answer is validated against its
+`scripts/tool_responses.py` calls the tools on business F and the other
+samples named in the guide. It writes the docs and one JSON Schema per
+tool. Here every answer is validated against its
 committed schema (a field marked always present must be there, and no field
 may be missing from the schema), and the generated files must equal the
 committed ones, so the docs can't drift from the code.
@@ -217,3 +217,17 @@ def test_the_early_read_answer_carries_its_warning(generated):
     got = early.answer["early_read"]
     assert (got["weeks_read"], got["weeks_designed"]) == (5, 8)
     assert early.answer["summary"].startswith(got["note"])
+
+
+def test_list_models_covers_evidence_robyn_and_creative_results(generated):
+    """Keep the examples that expose fields missing from business F."""
+    _, answers, _ = generated
+    rows = [row for call in answers if call.tool == "list_models" for row in call.answer]
+    assert {"mmm", "benchmark", "mta"} <= {row["kind"] for row in rows}
+    assert any("pareto_models" in row for row in rows)
+    assert any({"creatives", "synergies"} <= row.keys() for row in rows)
+
+    items = _committed_schema("list_models")["items"]
+    assert "benchmark" in items["properties"]["kind"]["description"]
+    assert {"creatives", "synergies", "pareto_models", "forecast", "holdout_window",
+            "source", "methods", "note"} <= items["properties"].keys()

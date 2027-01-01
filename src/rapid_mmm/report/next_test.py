@@ -121,6 +121,7 @@ class Choice:
     fewer: bool = False              # the help is about a test on fewer regions than ``short``'s
     no_revenue: tuple = ((), ())     # regions no design uses (``no_revenue``): recent, earlier
     earlier_share: float = 0.0       # the second kind's share of the last 26 weeks' revenue
+    waits_for: str | None = None     # a channel some model lacks, whose budget is too big to name a test without it
 
 
 def article(n: int) -> str:
@@ -412,9 +413,29 @@ def _help(best: Design, tried: list[Design], bigger: list[Design]) -> list[str]:
     return out
 
 
+def waits_for(f, named: str | None) -> str | None:
+    """The largest channel some model lacks, when no test can be named
+    without it: its budget is at least the one of the channel to test
+    (``named``), or no other channel has a test to name. The models can't say
+    then which channel matters most to test."""
+    if not f.graded or not f.missing or f.only_second_model():
+        return None
+    big = max(f.missing, key=lambda c: f.share[c])
+    return big if named is None or f.share[big] >= f.share[named] else None
+
+
 def choose(f) -> Choice:
     """The test to name next for the report's ``business.Facts``."""
     channels = order(f)
+    # Settled before any design is tried when every candidate is a smaller budget.
+    big = waits_for(f, max(channels, key=lambda c: f.share[c], default=None))
+    if big is None:
+        choice = _choose(f, channels)
+        big = waits_for(f, choice.channel or choice.top)
+    return Choice(waits_for=big) if big else choice
+
+
+def _choose(f, channels: list[str]) -> Choice:
     if not channels:
         return Choice()
     data, why = panel(f.inp, f.channels)

@@ -21,6 +21,7 @@ from ..known_text import known
 from . import answers, fmt, rules
 from .business import CHANNEL_COLOURS, Facts, _ynote, _years, _yshort, shown_lift
 from .data import ENGINE_COLOUR, ENGINE_LABEL, channel_spend, run_notes
+from .draw_appendix import region_cards_fit, scenario_table_fits
 from .model import Slide
 
 PRESET_COLOUR = {"cut": "#B91C1C", "flat": "#0F766E", "best": "#2563EB"}
@@ -48,19 +49,26 @@ def _scen(f: Facts):
 
 
 def _hb(f: Facts):
-    """The first healthy model that exports regions, or None."""
-    for m in f.models:
+    """The first healthy model that exports regions and has every channel,
+    or None: a region's totals from one without a channel would leave out
+    what that channel brought in (0.12.4)."""
+    for m in f.whole:
         if m.results.geos:
             return m
     return None
 
 
+def _regions_left_out(f: Facts) -> bool:
+    """Whether models export regions and none of them has every channel."""
+    return _hb(f) is None and any(m.results.geos for m in f.models)
+
+
 def _spend_levels(f: Facts) -> dict:
     """Each channel's curve-shape check (its spend levels), from the model
-    that exports regions; on one series none does, so from the first that
-    has the check."""
+    that exports regions; on one series, or when every such model lacks a
+    channel, from the first that has the check."""
     m = _hb(f)
-    if m is None and f.inp.one_series:
+    if m is None and (f.inp.one_series or f.missing):
         m = next((x for x in f.models if x.results.notes.get("curve_shape")), None)
     return (m.results.notes.get("curve_shape") if m else None) or {}
 
@@ -179,11 +187,36 @@ def widened_channels(cons, preset: dict, pool) -> set[str]:
     return out
 
 
+def _pace(f: Facts, c: str, ch: float) -> str | None:
+    """The quarterly limit of the channel's grade, beside a move that goes
+    past it as shown (0.12.4). It gives the pace: the move takes several
+    quarters. A D carries its own flag, which says what comes first."""
+    g = f.grade[c]
+    if g not in ("A", "B", "C"):
+        return None
+    limit = answers.quarter_limit(f.inp.headline(c), g)
+    if abs(fmt.half_up(ch * 100)) <= limit:
+        return None
+    return t("scen.flag_pace", grade=g, limit=answers.limit_text(limit))
+
+
+def _d_flag(f: Facts) -> str:
+    return t("scen.flag_d_no_test" if f.no_test() else "scen.flag_d")
+
+
+def _pace_note(f: Facts, cards: list[dict]) -> str:
+    """What the quarterly limits mean, when a card shows one."""
+    if not any(mv[4] for card in cards for mv in card.get("moves", [])):
+        return ""
+    return t("scen.note_pace", yearly=_yearly(f))
+
+
 def _moves(f: Facts, cur: dict, plan: dict, extrap: dict, preset: dict, widened: set, n: int = 4):
     """The largest moves, each against ``cur`` (the spend of the plan's own
-    scope). Returns the rows and their channel keys."""
+    scope): channel, change, tone, flag, and its grade's quarterly limit.
+    Returns the rows and their channel keys."""
     rows = []
-    for c in f.channels:
+    for c in f.every:
         if cur[c] <= 0:
             continue
         ch = plan[c] / cur[c] - 1
@@ -193,15 +226,18 @@ def _moves(f: Facts, cur: dict, plan: dict, extrap: dict, preset: dict, widened:
         if not in_band(ch, preset) and c in widened:
             flag = t("scen.flag_widened")
         elif f.grade[c] == "D":
-            flag = t("scen.flag_d_no_test" if f.no_test() else "scen.flag_d")
+            flag = _d_flag(f)
+        elif c in f.missing:                          # held until every model has it, never "test first"
+            flag = t("scen.flag_missing")
         elif f.grade[c] == rules.NOT_GRADED:          # v0.12: ungraded moves carried no flag
             flag = t("scen.flag_ungraded_no_test" if f.no_test() else "scen.flag_ungraded")
         elif c in extrap:
             flag = t("scen.flag_beyond")
         rows.append((abs(ch), c, ch, flag))
-    rows.sort(key=lambda r: (-r[0], f.channels.index(r[1])))
+    rows.sort(key=lambda r: (-r[0], f.every.index(r[1])))
     rows = rows[:n]
-    return [[f.lab(c), fmt.change(ch), _tone(ch), flag] for _, c, ch, flag in rows], [r[1] for r in rows]
+    return [[f.lab(c), fmt.change(ch), _tone(ch), flag, _pace(f, c, ch)] for _, c, ch, flag in rows], \
+        [r[1] for r in rows]
 
 
 def _plan_of(r: dict) -> tuple[str, dict] | tuple[None, None]:
@@ -272,7 +308,13 @@ def _cost_text(r: dict, subject: bool = True) -> str:
 def _robyn_note(f: Facts) -> list[str]:
     """Robyn's draws are its spread across candidate models, not a posterior
     (learnings: engines), so ranges that include them say so."""
-    return [t("scen.robyn")] if any(m.engine == "robyn" for m in f.models) else []
+    return [t("scen.robyn")] if any(m.engine == "robyn" for m in f.whole) else []
+
+
+def _whole_note(f: Facts) -> list[str]:
+    """Which models the plans are worked out on when some lack a channel
+    (0.12.4)."""
+    return [seq(t("missing.scenarios", n=len(f.whole)), f.lackers_note("missing.lacks"))] if f.missing else []
 
 
 def _no_range_note(f: Facts) -> list[str]:
@@ -312,7 +354,7 @@ def scenarios_overview(f: Facts) -> Slide:
             lead = (t("scen.lead_out", out=out, n=n, margin=margin, sure=how) if out else
                     t("scen.lead", margin=margin, sure=how))
             text = t("scen.most", lead=lead, name=name, money=money, yearly=yearly)
-        moved = [c for c in f.channels if abs(best["spend"][c] / sc.pool.current[c] - 1) >= 0.05]
+        moved = [c for c in f.every if abs(best["spend"][c] / sc.pool.current[c] - 1) >= 0.05]
         weak = [c for c in moved if f.grade[c] in ("D", rules.NOT_GRADED)]
         but, names = "", ""
         if weak and len(weak) * 2 >= len(moved):
@@ -328,6 +370,18 @@ def scenarios_overview(f: Facts) -> Slide:
         head = t("scen.headline", text=text, but=but, names=names)
     else:
         head = t("scen.none")
+    s = _overview(f, cards, head, SLIDE13_REGIONS)
+    for n in range(SLIDE13_REGIONS - 1, 0, -1):      # as many regions as fit above the notes
+        if scenario_table_fits(s):
+            break
+        s = _overview(f, cards, head, n)
+    return s
+
+
+def _overview(f: Facts, cards: list[dict], head, n_regions: int) -> Slide:
+    """The slide with up to ``n_regions`` regions in its table; its note
+    counts the others."""
+    sc, yearly = _scen(f), _yearly(f)
     data = {"cards": cards}
     hb = _hb(f)
     n_more = 0
@@ -336,7 +390,7 @@ def scenarios_overview(f: Facts) -> Slide:
         rev = {g: hb.results.for_geo(g).total_outcome for g in geos}
         if f.inp.weekly is not None:   # the region pages exist: list only regions that have one
             geos = region_split(f, rev)[0]
-        top = set(sorted(geos, key=lambda g: (-rev[g], g))[:SLIDE13_REGIONS])
+        top = set(sorted(geos, key=lambda g: (-rev[g], g))[:n_regions])
         shown = [g for g in geos if g in top]
         n_more = len(rev) - len(shown)
         if shown:
@@ -344,7 +398,9 @@ def scenarios_overview(f: Facts) -> Slide:
     # v0.12 (wording approved 2026-12-14): Robyn's caveat rides in the first
     # note's brackets, so its own footnote doesn't push the region table
     # below the reference's 15 px.
-    notes = [t("scen.note", yearly=yearly, n=f.n, robyn=bool(_robyn_note(f)), graded=f.graded, no_test=f.no_test())]
+    shows_d = any(mv[3] == _d_flag(f) for card in cards for mv in card.get("moves", []))
+    notes = _whole_note(f) + [seq(t("scen.note", yearly=yearly, n=len(f.whole), robyn=bool(_robyn_note(f)),
+                                    graded=f.graded, no_test=f.no_test(), shows_d=shows_d), _pace_note(f, cards))]
     if data.get("table"):
         notes.append(t("scen.note_table", model=_ename(hb)))
     if n_more:
@@ -367,7 +423,7 @@ def _region_runs(f: Facts, hb):
         pw = hb.results.period_weeks
         for g in hb.results.list_geos():
             r = hb.results.for_geo(g)
-            pool = Pool([EngineCurves(hb.key, hb.engine, r, 52 / pw if pw else 1.0)], f.channels)
+            pool = Pool([EngineCurves(hb.key, hb.engine, r, 52 / pw if pw else 1.0)], f.every)
             out[g] = (pool, [run_scenario(pool, p, None, f.inp.margin)
                              for p in presets((f.inp.run.get("scenarios") or {}).get("presets"))])
         f._region_runs = out
@@ -392,7 +448,7 @@ def _region_table(f: Facts, hb, geos: list) -> dict:
     return {"columns": cols, "rows": rows}
 
 
-SLIDE13_REGIONS = 4   # rows that fit under slide 13's cards at a readable size, ranges included
+SLIDE13_REGIONS = 4   # the most rows under slide 13's cards; fewer when they would reach the notes
 
 
 # ---------------------------------------------------------------- appendix
@@ -402,27 +458,48 @@ def divider(f: Facts) -> Slide:
                  data={"sub": t("a0.sub")}, dark=True)
 
 
+REGION_CARDS = 18   # A1 has room for six rows of three, when every name fits on one line
+
+
+def _region_cards(f: Facts, totals: dict, most: int) -> list[list]:
+    """A card per region: its media share, name and revenue. Past ``most``,
+    the smallest by revenue share the last card: their media revenue
+    together over their revenue together. ``totals``: region -> (media
+    revenue, revenue)."""
+    small = sorted(totals, key=lambda g: (-totals[g][1], g))[most - 1:] if len(totals) > most else []
+    cards = [(f.inp.region_label(g), *v) for g, v in totals.items() if g not in small]
+    if small:
+        cards.append((t("a1.other_regions", n=len(small)),
+                      sum(totals[g][0] for g in small), sum(totals[g][1] for g in small)))
+    return [[fmt.pct(media / revenue), name, t("a1.region_sub", amount=fmt.compact(revenue))]
+            for name, media, revenue in cards]
+
+
 def breakdown(f: Facts) -> Slide:
-    shares = [m.incremental / m.results.total_outcome for m in f.models]
+    shares = f.total_share()
     models = [{"name": _ename(m), "colour": ENGINE_COLOUR.get(m.engine, "#0B1F33"), "media": s,
                "media_text": t("a1.media", share=fmt.pct(s)), "base_text": t("a1.base", share=fmt.pct(1 - s))}
-              for m, s in zip(f.models, shares)]
+              for m, s in zip(f.whole, shares)]
     lo, hi = min(shares), max(shares)
-    head = t("a1.headline" if hi < 0.5 else "a1.headline_large", n=f.n, span=fmt.pct_range(lo, hi))
+    head = t("a1.headline" if hi < 0.5 else "a1.headline_large", n=len(f.whole), span=fmt.pct_range(lo, hi))
     hb = _hb(f)
-    regions = []
+    totals = {}
     notes = [t("a1.note")]
     if hb:
         for g in hb.results.list_geos():
             r = hb.results.for_geo(g)
-            inc = r._total(r._current_spend())
-            regions.append([fmt.pct(inc / r.total_outcome), f.inp.region_label(g),
-                            t("a1.region_sub", amount=fmt.compact(r.total_outcome))])
+            totals[g] = (r._total(r._current_spend()), r.total_outcome)
         notes.append(t("note.one_engine", model=_ename(hb)))
-    return Slide("breakdown", "appendix", t("a1.kicker"), head, "a1.media_share_range",
-                 data={"chart": "stacked_column_100", "models": models, "regions": regions,
-                       "regions_title": t("a1.regions", model=_ename(hb)) if hb else ""},
-                 footnotes=notes)
+    for most in range(REGION_CARDS, 2, -3):        # a row fewer until the cards fit
+        slide = Slide("breakdown", "appendix", t("a1.kicker"), head, "a1.media_share_range",
+                      data={"chart": "stacked_column_100", "models": models, "regions": _region_cards(f, totals, most),
+                            **({"missing": f.lackers_note("missing.breakdown")} if f.missing else {}),
+                            "regions_title": t("a1.regions", model=_ename(hb)) if hb else
+                            t("missing.no_regions") if _regions_left_out(f) else ""},
+                      footnotes=notes)
+        if region_cards_fit(slide):
+            break
+    return slide
 
 
 def _national_weekly(f: Facts):
@@ -490,7 +567,7 @@ def calendar(f: Facts) -> Slide | None:
     nat = channel_spend(w, cfg).groupby(w[cfg.get("date_column", "date")]).sum().sort_index()
     dates = list(nat.index)
     cells, always, flighted = [], [], []
-    for c in f.channels:
+    for c in f.every:
         v = nat[c].tolist()
         pk = max(v) or 1.0
         cells.append([{"fill": _blend(x / pk)} for x in v])
@@ -502,7 +579,7 @@ def calendar(f: Facts) -> Slide | None:
     else:
         head = t("a3.always" if always else "a3.flights")
     return Slide("heatmap", "appendix", t("a3.kicker"), head, "a3.always_on_vs_flighted",
-                 data={"chart": "heatmap", "rows": f.labs(f.channels), "cols": cols, "cells": cells,
+                 data={"chart": "heatmap", "rows": f.labs(f.every), "cols": cols, "cells": cells,
                        "label_every": 26, "max_row_h": 44},
                  footnotes=[t("a3.footnote")])
 
@@ -621,8 +698,9 @@ def region_returns(f: Facts) -> Slide | None:
     if not hb:
         return None
     geos = hb.results.list_geos()
-    roi = {g: {c: hb.results.for_geo(g).channel_roi(c)["roi"] for c in f.channels} for g in geos}
-    cells = [[{"t": fmt.ratio(roi[g][c]), "fill": _roi_fill(roi[g][c], f.be)} for g in geos] for c in f.channels]
+    roi = {g: {c: hb.results.for_geo(g).channel_roi(c)["roi"] for c in f.every} for g in geos}
+    cells = [[{"t": fmt.ratio(roi[g][c]), "fill": _roi_fill(roi[g][c], f.be)} for g in geos] for c in f.every]
+    # Every channel is on the map; only those every model has are ranked (0.12.4).
     lead = [c for c in f.channels if all(roi[g][c] >= f.be for g in geos)]
     trail = [c for c in f.channels if all(roi[g][c] < 1 for g in geos)]
     parts = []
@@ -633,12 +711,13 @@ def region_returns(f: Facts) -> Slide | None:
     head = sentence(*parts) if parts else t("a6.none")
     be, one = fmt.ratio(f.be), fmt.index(1, 1)
     return Slide("heatmap", "appendix", t("a6.kicker"), head, "a6.every_region_pattern",
-                 data={"chart": "heatmap", "rows": f.labs(f.channels),
+                 data={"chart": "heatmap", "rows": f.labs(f.every),
                        "cols": [f.inp.region_label(g) for g in geos], "cells": cells,
                        "legend": [[t("a6.above", be=be), "#BBF7D0"], [t("a6.between", lo=one, be=be), "#FEF3C7"],
                                   [t("a6.below", lo=one), "#FECACA"]],
                        "legend_note": t("a6.legend", model=_ename(hb))},
-                 footnotes=[t("note.one_engine", model=_ename(hb)),
+                 footnotes=[*([f.ungraded_note(ranked=True)] if f.missing else []),
+                            t("note.one_engine", model=_ename(hb)),
                             t("note.breakeven", margin=rules.margin_label(f.inp.margin))])
 
 
@@ -650,7 +729,7 @@ def region_slides(f: Facts) -> list[Slide]:
     runs = _region_runs(f, hb)
     nat = hb.results
     nat_share = nat._total(nat._current_spend()) / nat.total_outcome
-    nat_roi = {c: nat.channel_roi(c)["roi"] for c in f.channels}
+    nat_roi = {c: nat.channel_roi(c)["roi"] for c in f.every}
     nat_total_roi = nat._total(nat._current_spend()) / sum(c.spend for c in nat.channels.values())
     cfg = f.inp.config
     geo, date, target = cfg.get("geo_column"), cfg.get("date_column", "date"), cfg["target_column"]
@@ -660,12 +739,17 @@ def region_slides(f: Facts) -> list[Slide]:
         v = rf[g]
         rl = f.inp.region_label(g)
         r = v["r"]
-        roi = {c: r.channel_roi(c)["roi"] for c in f.channels}
-        order = sorted(f.channels, key=lambda c: -roi[c])
-        top, low = order[0], order[-1]
-        head = t("region.headline", name=rl, share=fmt.pct(v["media_share"]), roi=fmt.ratio(v["roi"]),
-                 lead=rules.say(f.grade[top], t("region.leads", name=f.low(top)),
-                                t("region.leads_likely", name=f.low(top))), low=f.low(low))
+        roi = {c: r.channel_roi(c)["roi"] for c in f.every}
+        order = sorted(f.every, key=lambda c: -roi[c])
+        # The bars show every channel; the words rank those every model has
+        # (0.12.4), and one channel alone neither leads nor trails.
+        ranked = [c for c in order if c in f.channels]
+        top, low = ranked[0], ranked[-1]
+        said = {"name": rl, "share": fmt.pct(v["media_share"]), "roi": fmt.ratio(v["roi"])}
+        head = (t("region.headline_one", **said) if len(ranked) == 1 else
+                t("region.headline", **said,
+                  lead=rules.say(f.grade[top], t("region.leads", name=f.low(top)),
+                                 t("region.leads_likely", name=f.low(top))), low=f.low(low)))
         wk = f.inp.weekly[f.inp.weekly[geo] == g].sort_values(date)
         ys = wk[target].tolist()
         ymax = max(ys) * 1.1
@@ -691,8 +775,9 @@ def region_slides(f: Facts) -> list[Slide]:
         diffs = {c: roi[c] / nat_roi[c] - 1 for c in f.channels if nat_roi[c] > 0}
         hi_d = max(diffs, key=diffs.get)
         lo_d = min(diffs, key=diffs.get)
-        strip = [[t("region.strongest"), t("region.strongest_text", a=f.lab(order[0]), b=f.low(order[1]))],
-                 [t("region.weakest"), t("region.weakest_text", a=f.lab(order[-1]), b=f.low(order[-2]))],
+        strip = [*([[t("region.strongest"), t("region.strongest_text", a=f.lab(top), b=f.low(ranked[1]))],
+                    [t("region.weakest"), t("region.weakest_text", a=f.lab(low), b=f.low(ranked[-2]))]]
+                   if len(ranked) > 1 else []),
                  [t("region.versus"), t("ans.stop", text=_clauses(_vs_national(f, hi_d, diffs[hi_d]),
                                                                   _vs_national(f, lo_d, diffs[lo_d], True)))],
                  [t("region.implication"), t("region.implication_text")]]
@@ -704,7 +789,8 @@ def region_slides(f: Facts) -> list[Slide]:
                          data={"chart": "bar", "kpis": kp, "weekly": weekly, "weekly_title": t("region.weekly"),
                                "tests": tests, "bars": bars, "bars_title": t("region.bars", name=rl),
                                "strip": strip},
-                         footnotes=[t("note.one_engine", model=_ename(hb)),
+                         footnotes=[*([f.ungraded_note(ranked=True)] if f.missing else []),
+                                    t("note.one_engine", model=_ename(hb)),
                                     t("note.breakeven_value", be=fmt.ratio(f.be),
                                       margin=rules.margin_label(f.inp.margin))]))
         out.append(_region_scenario(f, g, rl, runs[g]))
@@ -795,17 +881,17 @@ def _region_scenario(f: Facts, g, rl, run) -> Slide:
     for r in res:
         plan = r["unconstrained"]["spend"]
         series.append({"name": r["preset"]["name"], "colour": PRESET_COLOUR.get(r["preset"]["key"], "#0B1F33"),
-                       "values": [plan[c] / cur[c] - 1 if cur[c] else 0.0 for c in f.channels],
-                       "preset_key": r["preset"]["key"], "keys": list(f.channels)})
+                       "values": [plan[c] / cur[c] - 1 if cur[c] else 0.0 for c in f.every],
+                       "preset_key": r["preset"]["key"], "keys": list(f.every)})
     vals = [v for s in series for v in s["values"]]
     lo, hi = min(-0.5, min(vals)), max(0.5, max(vals))
-    ch = {"chart": "column", "categories": f.labs(f.channels), "series": series, "ymin": lo, "ymax": hi,
+    ch = {"chart": "column", "categories": f.labs(f.every), "series": series, "ymin": lo, "ymax": hi,
           "ticks": [[x, fmt.change(x)] for x in (-0.5, -0.25, 0, 0.25, 0.5) if lo <= x <= hi],
           "title": t("region.changes")}
     return Slide("scenarios", "appendix", t("scen.kicker", name=rl.upper()), head, "region_scenario.flat_and_best",
                  data={"cards": cards, "changes": ch},
-                 footnotes=[t("region.scenario_note", model=_ename(_hb(f)), name=rl,
-                              margin=rules.margin_label(f.inp.margin))])
+                 footnotes=[seq(t("region.scenario_note", model=_ename(_hb(f)), name=rl,
+                                  margin=rules.margin_label(f.inp.margin)), _pace_note(f, cards))])
 
 
 def scenarios_by_channel(f: Facts) -> Slide:
@@ -839,8 +925,9 @@ def scenarios_by_channel(f: Facts) -> Slide:
         return out
     widened = {r["preset"]["key"]: widened_channels(cons, r["preset"], sc.pool) for r in sc.results}
     rows = []
-    for c in f.channels:
-        mr = [v for v in f.mroi[c] if v is not None]
+    for c in f.every:
+        # The next dollar from the models the plans use, as the slide says (0.12.4).
+        mr = [m.channels[c].mroi for m in f.whole if m.channels[c].mroi is not None]
         cells = [{"t": f.lab(c), "chip": f.grade[c], "bold": True}, {"t": fmt.compact(cur[c])}]
         for r in sc.results:
             cells.append(cell(r, "unconstrained", c))
@@ -858,8 +945,8 @@ def scenarios_by_channel(f: Facts) -> Slide:
     rows.append({"cells": tot, "total": True})
     flat = next((r for r in sc.results if r["preset"]["key"] == "flat"), sc.results[0])
     fp = (flat.get("constrained") if cons else None) or flat["unconstrained"]
-    down = [c for c in f.channels if fp["spend"][c] < cur[c] * 0.95]
-    up = [c for c in f.channels if fp["spend"][c] > cur[c] * 1.05]
+    down = [c for c in f.every if fp["spend"][c] < cur[c] * 0.95]
+    up = [c for c in f.every if fp["spend"][c] > cur[c] * 1.05]
     never_up = [c for c in down if all(
         (_plan_of(r)[1] is None) or _plan_of(r)[1]["spend"][c] <= cur[c] * 1.0001 for r in sc.results)]
 
@@ -869,13 +956,17 @@ def scenarios_by_channel(f: Facts) -> Slide:
         head = t("a7.within")
     else:
         weak = [c for c in up if f.grade[c] == "D"]
-        ungraded = [c for c in up if f.grade[c] == rules.NOT_GRADED]     # v0.12: carried no flag
+        # v0.12: carried no flag. A channel some model lacks is held, not tested.
+        ungraded = [c for c in up if f.grade[c] == rules.NOT_GRADED and c not in f.missing]
+        held = [c for c in f.missing if c in up or c in down]
         head = t("a7.headline", **{"from": names(down)}, to=names(up),
                  never=bool(never_up) and set(never_up) == set(down),
                  ungraded=len(ungraded), ungraded_names=f.lows(ungraded) if ungraded else "",
                  weak="none" if not weak else "one" if len(weak) == 1 else "all" if len(weak) == len(up) else "some",
                  weak_name=f.low(weak[0]) if weak else "", n=len(weak), total=len(up), graded=rules.graded("D"),
                  no_test=f.no_test())
+        if held:
+            head = seq(head, t("ans.stop", text=capped(t("move.hold_missing", names=f.lows(held), n=len(held)))))
     below = []
     if cons:
         for r in sc.results:
@@ -903,7 +994,7 @@ def scenarios_by_channel(f: Facts) -> Slide:
     kicker = t("a7.kicker_one" if f.inp.one_series else "a7.kicker")
     return Slide("table", "appendix", kicker, head, "a7.where_money_moves",
                  data={"columns": cols, "rows": rows, "below": below, "size": 15},
-                 footnotes=notes + _robyn_note(f) + _no_range_note(f) + _footnotes_for(f))
+                 footnotes=_whole_note(f) + notes + _robyn_note(f) + _no_range_note(f) + _footnotes_for(f))
 
 
 def allocation_agreement(agree: int, same_direction: int, disagree: int) -> str:
@@ -934,7 +1025,7 @@ def engine_agreement(f: Facts) -> Slide | None:
     for c in cols:
         c["w"] /= tw
     rows, counts = [], {"agree": 0, "same direction": 0, "disagree": 0}
-    for c in f.channels:
+    for c in f.every:
         row = a["channels"][c]
         v = row["verdict"]
         counts[v] += 1
@@ -947,7 +1038,7 @@ def engine_agreement(f: Facts) -> Slide | None:
                       "tone": "up" if v == "agree" else "down" if v == "disagree" else "warn"})
         cells.append({"t": " / ".join(str(row["rank"][k]) for k in live)})
         rows.append({"cells": cells})
-    dis = [c for c in f.channels if a["channels"][c]["verdict"] == "disagree"]
+    dis = [c for c in f.every if a["channels"][c]["verdict"] == "disagree"]
     split = {"split": bool(dis)}
     if dis:
         big = max(dis, key=lambda c: max(a["channels"][c]["change"].values()) - min(a["channels"][c]["change"].values()))
@@ -976,7 +1067,7 @@ def engine_agreement(f: Facts) -> Slide | None:
     return Slide("table", "appendix", t("a7b.kicker"), head,
                  "a7b.verdict_counts_and_largest_split",
                  data={"columns": cols, "rows": rows, "side": side, "table_w": 0.62, "size": 15},
-                 footnotes=notes + _footnotes_for(f))
+                 footnotes=_whole_note(f) + notes + _footnotes_for(f))
 
 
 def revenue_by_channel(f: Facts) -> Slide:
@@ -985,8 +1076,13 @@ def revenue_by_channel(f: Facts) -> Slide:
     order = sorted(f.channels, key=lambda c: -mid[c])
     big = f.largest()
     top = order[0]
-    claim = rules.say(f.grade[top], t("a8.top", name=f.lab(top)), t("a8.top_likely", name=f.lab(top)))
-    head = (t("a8.headline", claim=claim, name=f.low(big), amount=fmt.compact(mid[big]), top=fmt.compact(mid[top]))
+    if f.missing:       # said only of the channels every model includes
+        of = {"n": len(f.channels), "name": f.low(top)}
+        claim = rules.say(f.grade[top], t("a8.top_common", **of), t("a8.top_common_likely", **of))
+    else:
+        claim = rules.say(f.grade[top], t("a8.top", name=f.lab(top)), t("a8.top_likely", name=f.lab(top)))
+    head = (t("ans.stop", text=claim) if big in f.missing else
+            t("a8.headline", claim=claim, name=f.low(big), amount=fmt.compact(mid[big]), top=fmt.compact(mid[top]))
             if big != top else t("a8.headline_same", claim=claim))
     xmax = max(max(v) for v in inc.values()) * 1.05
     rows = [{"label": f.lab(c), "chip": f.grade[c], "value": mid[c],
@@ -996,7 +1092,7 @@ def revenue_by_channel(f: Facts) -> Slide:
     return Slide("hbars", "appendix", t("a8.kicker"), head, "a8.top_vs_largest",
                  data={"chart": "range_rows", "panels": [{"rows": rows, "xmax": xmax, "label_w": 250, "text_w": 170,
                                                           "ticks": [[x, fmt.tick(x)] for x in _ticks(xmax)]}]},
-                 footnotes=[seq(t("a8.bars") if f.n > 1 else "", t("a8.period", weeks=f.weeks or 0))])
+                 footnotes=[seq(f.missing_note(), t("a8.bars") if f.n > 1 else "", t("a8.period", weeks=f.weeks or 0))])
 
 
 def _media_channel(f: Facts):
@@ -1010,7 +1106,7 @@ def _media_channel(f: Facts):
     if pd_:
         d = df["date"].astype(str)
         df = df[(d >= pd_[0]) & (d <= pd_[1])]
-    return df[df["model_channel"].isin(f.channels)]
+    return df[df["model_channel"].isin(f.every)]
 
 
 def funnel_view(f: Facts) -> Slide | None:
@@ -1024,15 +1120,25 @@ def funnel_view(f: Facts) -> Slide | None:
         rows = df[df["funnel"] == tag]
         sp = rows.groupby("model_channel")["spend"].sum()
         s = float(sp.sum())
-        ret = sum(f.roi_mid[c] * float(v) for c, v in sp.items()) / s
+        # A stage with a channel some model lacks has no return: without that
+        # channel's part, the figure would be the others' alone.
+        ret = None if any(c in f.missing for c in sp.index) else \
+            sum(f.roi_mid[c] * float(v) for c, v in sp.items()) / s
         imp = float(rows["impressions"].sum()) if "impressions" in rows else 0.0
-        rets[tag] = ret
-        panels.append({"title": t("a9.stage", stage=tag), "big": fmt.ratio(ret), "big_sub": t("a9.per_unit"),
+        if ret is not None:
+            rets[tag] = ret
+        panels.append({"title": t("a9.stage", stage=tag), "big": "–" if ret is None else fmt.ratio(ret),
+                       "big_sub": t("a9.per_unit"),
                        "lines": [t("a9.spend", amount=fmt.compact(s), share=fmt.pct(s / tot)),
                                  t("a9.cpm", value=fmt.ratio(s / imp * 1000)) if imp else "",
                                  _listed(sorted(f.lab(c) for c in sp.index))]})
-    lo, hi = min(rets.values()), max(rets.values())
-    head = t("a9.alike" if hi / lo < 1.25 else "a9.differ", range=fmt.ratio_range(lo, hi))
+    here = [c for c in f.missing if c in set(df["model_channel"])]
+    if len(rets) < len(panels):
+        # Not every stage has a return, so no claim about how they compare.
+        head = f.missing_note("missing.funnel", here)
+    else:
+        lo, hi = min(rets.values()), max(rets.values())
+        head = t("a9.alike" if hi / lo < 1.25 else "a9.differ", range=fmt.ratio_range(lo, hi))
     return Slide("panels", "appendix", t("a9.kicker"), head, "a9.stage_returns",
                  data={"panels": panels, "cols": len(panels), "height": 330},
                  footnotes=[t("a9.footnote"), t("note.funnel")])
@@ -1061,8 +1167,8 @@ def _data_line(entry: dict, moves: str | None) -> str:
 def deep_dives(f: Facts) -> list[Slide]:
     inp = f.inp
     out = []
-    n = len(f.channels)
-    order = sorted(f.channels, key=lambda c: -f.spend[c])
+    n = len(f.every)
+    order = sorted(f.every, key=lambda c: -f.spend[c])
     df = _media_channel(f)
     hb, shapes = _hb(f), _spend_levels(f)
     cfg = inp.config or {}
@@ -1073,9 +1179,12 @@ def deep_dives(f: Facts) -> list[Slide]:
         nat = spend.groupby(inp.weekly[cfg.get("date_column", "date")]).sum().sort_index()
     for i, c in enumerate(order, 1):
         g = f.grade[c]
-        inc = [m.channels[c].incremental for m in f.models]
-        rois = [(m, m.channels[c]) for m in f.models]
-        lo, hi = f.roi_lo[c], f.roi_hi[c]
+        has = [m for m in f.models if c in m.channels]
+        k = len(has)
+        inc = [m.channels[c].incremental for m in has]
+        rois = [(m, m.channels[c]) for m in has]
+        returned = inp.per_model(c, "roi")
+        lo, hi = min(returned), max(returned)
         where = "above" if lo > f.be else "no_revenue" if hi < 1 else "below" if hi < f.be else "around"
         # Below breakeven, it can still earn back its cost in every model, or only in some.
         perf = t("dive.perf_below_every" if where == "below" and lo > 1 else f"dive.perf_{where}",
@@ -1083,8 +1192,10 @@ def deep_dives(f: Facts) -> list[Slide]:
         # 0.12.1 (grades_wording.md): the grade in the four answers' words.
         head = t("dive.headline", name=f.lab(c), range=fmt.ratio(lo) if f.n == 1 else fmt.ratio_range(lo, hi),
                  where=where, graded=g in GRADES, word=t(f"grade.{g}") if g in GRADES else "", grade=g)
+        if c in f.missing:      # nothing here holds "in every model" (0.12.4)
+            head, perf = f.ungraded_note([c]), f.puts(c)
         block = four_answers(f, c)
-        mr = [v for v in f.mroi[c] if v is not None]
+        mr = inp.per_model(c, "mroi")
         nxt = median(mr) if mr else None
         weeks_on = levels = None
         if nat is not None:
@@ -1093,9 +1204,9 @@ def deep_dives(f: Facts) -> list[Slide]:
         cs = shapes.get(c) or {}
         levels = cs.get("distinct_spend_levels")
         kpis = [[t("dive.spend"), fmt.compact(f.spend[c]), t("label.of_media", share=fmt.pct(f.share[c]))],
-                [t("dive.driven"), fmt.money_range(min(inc), max(inc)) if f.n > 1 else fmt.compact(inc[0]),
-                 t("dive.driven_sub", n=f.n)],
-                [t("a7.next"), fmt.ratio(nxt) if nxt is not None else "–", t("dive.next_sub") if f.n > 1 else ""],
+                [t("dive.driven"), fmt.money_range(min(inc), max(inc)) if k > 1 else fmt.compact(inc[0]),
+                 t("dive.driven_sub", n=k)],
+                [t("a7.next"), fmt.ratio(nxt) if nxt is not None else "–", t("dive.next_sub") if k > 1 else ""],
                 [t("dive.on_air"), f"{weeks_on[0]} / {weeks_on[1]}" if weeks_on else "–",
                  t("dive.levels", n=levels) if levels else ""]]
         by_model = [[_ename(m), f"{fmt.ratio(ch.roi)}" + (f" ({fmt.ratio_interval(*ch.roi_ci)})" if ch.roi_ci else ""),
@@ -1106,6 +1217,8 @@ def deep_dives(f: Facts) -> list[Slide]:
             # the four questions keep the paragraph below).
             grade_text = seq(t("dive.word", word=block["words"], grade=g),
                              seq(*block["steps"][0]) if block["steps"] else "", t("dive.next_page"))
+        elif c in f.missing:
+            grade_text = f.missing_note("step.refit_missing", [c])
         else:
             # Client wording: one sentence per reason (grades.CLIENT_WORDS).
             # The action is grading's own English sentence, from a file
@@ -1140,8 +1253,8 @@ def deep_dives(f: Facts) -> list[Slide]:
                 lines = [(t("dive.all_regions"), nat[c].tolist())]
             else:
                 lines = [(inp.region_label(geo), spend.loc[w[w[cfg["geo_column"]] == geo].index, c].tolist()) for geo in geos]
-            for k, (name, ys) in enumerate(lines):
-                colour = CHANNEL_COLOURS[(k + 1) % len(CHANNEL_COLOURS)]
+            for j_, (name, ys) in enumerate(lines):
+                colour = CHANNEL_COLOURS[(j_ + 1) % len(CHANNEL_COLOURS)]
                 ymax = max(ymax, max(ys))
                 weekly["series"].append({"name": name, "colour": colour,
                                          "x": [j / max(len(ys) - 1, 1) for j in range(len(ys))], "y": ys,
@@ -1170,21 +1283,25 @@ def deep_dives(f: Facts) -> list[Slide]:
                                                      for k, v in fs.items()), sep=" · "))
         # response curve: each model's point curve, in the period's currency
         series = []
-        xmax = ymax = 0.0
-        for m in f.models:
-            ch = m.channels[c]
-            pts = ch and m.results.channels[c].response_curve
+        xmax = ymax = ymin = 0.0
+        for m in has:
+            pts = m.results.channels[c].response_curve
             if not pts:
                 continue
             xmax = max(xmax, pts[-1][0])
-            ymax = max(ymax, max(p[1] for p in pts))
+            ymax, ymin = max(ymax, max(p[1] for p in pts)), min(ymin, min(p[1] for p in pts))
             series.append((m, pts))
-        curve = {"series": [], "ymax": ymax * 1.08 or 1, "xticks": [], "yticks": [], "today": 0.0, "today_label": ""}
+        curve = {"series": [], "ymax": ymax * 1.08 or (0.0 if ymin else 1), "xticks": [], "yticks": [],
+                 "today": 0.0, "today_label": ""}
         if series:
             curve["series"] = [{"name": _ename(m), "colour": ENGINE_COLOUR.get(m.engine, "#0B1F33"),
                                 "x": [p[0] / xmax for p in pts], "y": [p[1] for p in pts], "sw": 2.2}
                                for m, pts in series]
             curve["yticks"] = [[x, fmt.tick(x)] for x in _ticks(ymax * 1.08, 3)]
+            if ymin:        # a curve that falls below zero takes the axis with it (0.12.4)
+                curve["ymin"] = ymin * 1.08
+                curve["yticks"] += [[-x, fmt.tick(-x)] for x in _ticks(-ymin * 1.08, 3)[1:]
+                                    if x > (ymax - ymin) / 20]
             curve["xticks"] = [[x / xmax, fmt.tick(x)] for x in _ticks(xmax, 3)]
             curve["today"] = f.spend[c] / xmax
             curve["today_label"] = t("curves.today", amount=fmt.compact(f.spend[c]))
@@ -1194,17 +1311,21 @@ def deep_dives(f: Facts) -> list[Slide]:
             pairs = (idv.get("value") or {}).get("pairs") or pairs
             if pairs:
                 break
-        avg = f.roi_mid[c]
+        avg = median(returned)
         if nxt is None:
             sat = t("dive.no_next")
         else:
-            sat = t("dive.next_low" if nxt < avg / 2 else "dive.next_flat" if nxt < avg else "dive.next_room",
-                    next=fmt.ratio(nxt), average=fmt.ratio(avg), graded=rules.graded("D"),
+            # Both print as 0.00 or less: no return to flatten or to grow (0.12.4).
+            sat = t("dive.next_zero" if max(nxt, avg) < 0.005 else
+                    "dive.next_low" if nxt < avg / 2 else "dive.next_flat" if nxt < avg else "dive.next_room",
+                    next=fmt.ratio(nxt), average=fmt.ratio(avg), same=fmt.ratio(nxt) == fmt.ratio(avg),
+                    graded=rules.graded("D"),
                     tail={"D": "weak", "C": "likely"}.get(g, "none"))
         moves = (f.lows(pairs) if len(pairs) <= 3 else
                  t("dive.many", n=len(pairs), a=f.low(pairs[0]), b=f.low(pairs[1])))
         data_txt = _data_line(f.channel_grades(c), moves if pairs else None)
-        impl = block["buying"] if block else t(f"dive.use_{g if g in GRADES else 'none'}")
+        impl = (t("ans.stop", text=capped(t("move.hold_missing", names=f.low(c), n=1))) if c in f.missing else
+                block["buying"] if block else t(f"dive.use_{g if g in GRADES else 'none'}"))
         foot = [t("dive.breakeven", be=fmt.ratio(f.be), margin=margin)]
         if block:
             foot.append(t("answers.standing"))
@@ -1231,7 +1352,10 @@ GRADES = ("A", "B", "C", "D")
 
 def four_answers(f: Facts, c: str) -> dict | None:
     """The channel's four answers in client words (report.answers), or None
-    for a channel or grades file without them."""
+    for a channel or grades file without them, or one some model lacks: its
+    answers compare fewer models than the report's."""
+    if c in f.missing:
+        return None
     g = f.inp.grades or {}
     return answers.answer_block(f.inp.headline(c), g.get("models") or {}, channel=c, lab=f.lab(c),
                                 low=f.low(c), lows=f.lows,
@@ -1304,17 +1428,20 @@ def effectiveness(f: Facts) -> Slide | None:
         return None
     by = df.groupby("model_channel").agg(spend=("spend", "sum"), imp=("impressions", "sum"))
     cpm, rpm = {}, {}
-    for c in f.channels:
+    for c in f.every:
         if c in by.index and by.loc[c, "imp"] > 0:
             cpm[c] = float(by.loc[c, "spend"]) / float(by.loc[c, "imp"]) * 1000
-            rpm[c] = f.roi_mid[c] * cpm[c]
-    order = [c for c in f.channels if c in cpm]
-    if not order:
+            if c not in f.missing:
+                rpm[c] = f.roi_mid[c] * cpm[c]
+    order = [c for c in f.every if c in cpm]
+    if not rpm:
         return None
     dear = sorted(order, key=lambda c: -cpm[c])[:2]
     parts = []
     for c in dear:
-        if f.roi_lo[c] > f.be:
+        if c in f.missing:                    # "unclear" is a C's word
+            parts.append(t("a11.missing", name=f.low(c)))
+        elif f.roi_lo[c] > f.be:
             parts.append(t("a11.earns", name=f.low(c)))
         elif f.grade[c] in ("C", "D", rules.NOT_GRADED):
             parts.append(t("a11.unclear", name=f.low(c)))
@@ -1327,10 +1454,13 @@ def effectiveness(f: Facts) -> Slide | None:
           "rows": [{"label": f.lab(c), "value": cpm[c], "text": fmt.ratio(cpm[c]), "colour": "#94A3B8"} for c in order],
           "xmax": cx, "label_w": 190, "text_w": 70}
     p2 = {"title": t("a11.revenue"),
-          "rows": [{"label": f.lab(c), "value": rpm[c], "text": fmt.ratio(rpm[c], 0), "colour": "#0F766E"} for c in order],
+          "rows": [{"label": f.lab(c), "value": rpm.get(c, 0.0), "text": fmt.ratio(rpm[c], 0) if c in rpm else "–",
+                    "colour": "#0F766E"} for c in order],
           "xmax": rx, "label_w": 190, "text_w": 70}
+    gone = [c for c in order if c in f.missing]
     return Slide("hbars", "appendix", t("a11.kicker"), head, "a11.dearest_impressions",
-                 data={"chart": "range_rows", "panels": [p1, p2]}, footnotes=[t("a11.footnote")])
+                 data={"chart": "range_rows", "panels": [p1, p2]},
+                 footnotes=[*([f.ungraded_note(gone)] if gone else []), t("a11.footnote")])
 
 
 def vendors(f: Facts) -> Slide | None:
@@ -1532,8 +1662,8 @@ def _data_checks_head(f: Facts, first: dict) -> str:
     if (f.inp.grades or {}).get("data_blocked"):
         return t("a16.blocked")
     pairs, little, few = [], [], []
-    for c in f.channels:
-        entry = (first.get("channels") or {}).get(c) or {}
+    for c in f.every:
+        entry = first.get(c) or {}
         v = ((entry.get("components") or {}).get("identifiability") or {}).get("value") or {}
         if v.get("pairs"):
             pairs.append(c)
@@ -1541,21 +1671,26 @@ def _data_checks_head(f: Facts, first: dict) -> str:
             little.append(c)
         if entry.get("curve_identifiable") is False:
             few.append(c)
-    held = [c for c in f.channels if c in pairs or c in little or c in few]
+    held = [c for c in f.every if c in pairs or c in little or c in few]
     if not held:
-        return t("a16.none", n=len(f.channels))
+        return t("a16.none", n=len(f.every))
     parts = []
     for key, cs in (("moves", pairs), ("little", little), ("few", few)):
         if cs:
             parts.append(t(f"a16.{key}", names=f.lows(cs, cap=not parts), n=len(cs)))
-    return t("a16.headline", n=len(held), total=len(f.channels), parts=_clauses(*parts))
+    return t("a16.headline", n=len(held), total=len(f.every), parts=_clauses(*parts))
 
 
 def data_checks(f: Facts) -> Slide | None:
     g = (f.inp.grades or {}).get("models") or {}
     if not g:
         return None
-    first = next(iter(g.values()))
+    # Checks on the spend itself, the same for every model: each channel's
+    # come from the first graded model that has it.
+    first = {}
+    for m in g.values():
+        for c, entry in (m.get("channels") or {}).items():
+            first.setdefault(c, entry)
     cols = [{"label": t("invest.channel"), "w": 0.18}, {"label": t("dive.on_air"), "w": 0.12, "align": "end"},
             {"label": t("a16.levels"), "w": 0.11, "align": "end"},
             {"label": t("a16.variation"), "w": 0.12, "align": "end"},
@@ -1563,8 +1698,8 @@ def data_checks(f: Facts) -> Slide | None:
             {"label": t("a16.grade"), "w": 0.08}]
     shapes = _spend_levels(f)
     rows = []
-    for c in f.channels:
-        comp = ((first.get("channels") or {}).get(c) or {}).get("components") or {}
+    for c in f.every:
+        comp = (first.get(c) or {}).get("components") or {}
         idv = (comp.get("identifiability") or {}).get("value") or {}
         kb = [e.get("id") for e in ((comp.get("kb") or {}).get("value") or {}).get("entries") or []]
         cs = shapes.get(c) or {}
@@ -1679,7 +1814,9 @@ def health(f: Facts) -> Slide:
                                                                 "tone": "up" if m.status == "PASS" else "warn"},
                                {"t": rules.health_verdict(m.status)}, {"t": _rhat_cell(m.engine, h)},
                                {"t": str(h.get("divergences", "–"))},
-                               {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_interval(*m.roi_ci)})" if m.roi_ci else "")}]})
+                               {"t": fmt.ratio(m.roi) + (f" ({fmt.ratio_interval(*m.roi_ci)})" if m.roi_ci else "")}
+                               if m in f.whole else {"t": "–", "sub": t("missing.health", names=f.lows(
+                                   [c for c in f.missing if c not in m.channels]))}]})
     for key, lo in inp.left_out_health.items():
         h = lo["health"]
         st = lo.get("status", "FAIL")
@@ -1751,7 +1888,7 @@ def data_overview(f: Facts) -> Slide | None:
     geos = (sorted(inp.weekly[inp.config["geo_column"]].unique())
             if inp.config.get("geo_column") and not inp.one_series else [])
     side = [[fmt.compact(sum(ys)), t("a18.revenue")], [fmt.compact(f.total_spend), t("a18.spend")],
-            [str(len(f.channels)), t("a18.channels")]]
+            [str(len(f.every)), t("a18.channels")]]
     if geos:
         side.append([str(len(geos)), t("a18.regions", names=_listed(inp.region_label(g) for g in geos))])
     side.append([str(len(inp.experiments)), t("a18.tests", n=len(inp.experiments), used=len(used))])
@@ -1791,9 +1928,18 @@ def glossary(f: Facts) -> Slide:
 def build(f: Facts) -> tuple[list[Slide], list[str]]:
     """The appendix, in the reference's order (A7b after A7)."""
     out, notes = [], []
+    # Why a slide built on the models with every channel is left out (0.12.4).
+    lacking = {}
+    if f.missing and _regions_left_out(f):
+        lacking = dict.fromkeys(("regions_compared", "regions_overview", "region_returns", "region_slides"),
+                                "no model with regions includes every channel")
+    if f.missing and len(f.whole) < 2:
+        lacking["engine_agreement"] = "fewer than two models include every channel"
 
     def add(s, name):
-        if s is None:
+        if not s and name in lacking:
+            notes.append(f"{name}: left out ({lacking[name]}).")
+        elif s is None:
             notes.append(f"{name}: left out (its input isn't in the run file).")
         elif isinstance(s, list):
             if not s:

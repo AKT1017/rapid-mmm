@@ -20,6 +20,7 @@ for _mod in ("scipy", "pandas"):
     else:
         pytest.importorskip(_mod)
 
+from rapid_mmm.i18n import use  # noqa: E402
 from rapid_mmm.report import appendix as A  # noqa: E402
 from rapid_mmm.report import data as rdata  # noqa: E402
 from rapid_mmm.report import fmt  # noqa: E402
@@ -30,6 +31,13 @@ ROOT = Path(__file__).resolve().parents[1]
 D_RUN = ROOT / "data" / "business_d" / "report.json"
 E_RUN = ROOT / "data" / "business_e" / "report.json"
 PAGE, SCEN = "REGION · ", "BUDGET SCENARIOS · "
+
+
+@pytest.fixture(scope="module", autouse=True)
+def in_dollars():
+    """The samples' currency (USD or CAD), as a report sets it from its run."""
+    with use("en", "CAD"):
+        yield
 
 
 def _region_slides(run, pages=None):
@@ -139,8 +147,9 @@ def test_slide_13_lists_only_regions_with_pages_and_points_to_the_rest(d_default
     inp, f, _ = d_default
     s13 = A.scenarios_overview(f)
     shown = [r["geo"] for r in s13.data["table"]["rows"]]
-    assert set(shown) == set(_by_revenue(inp)[:A.SLIDE13_REGIONS])
-    assert any("The other 14 regions are in the appendix" in n for n in s13.footnotes)
+    # 0.12.4: with each move's quarterly limit on the cards, three of the four fit above the note
+    assert set(shown) == set(_by_revenue(inp)[:3])
+    assert any("The other 15 regions are in the appendix" in n for n in s13.footnotes)
     inp0 = rdata.load(D_RUN, {"region_pages": 0})
     s0 = A.scenarios_overview(Facts(inp0))
     assert "table" not in s0.data

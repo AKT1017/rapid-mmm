@@ -120,8 +120,7 @@ More in [Engines](docs/engines.md#how-it-works).
 
 - **To read results:** Python 3.12 or later on Windows, macOS or Linux.
 - **To fit models: two engines,** so that Rapid MMM can check whether they
-  agree. With one, no grade goes above "Unclear" (C), and the report says
-  why.
+  agree. A grade above "Unclear" (C) needs that check, and others.
 - **Start with hb and PyMC-Marketing.** They need only Python, and the
   install below brings both.
 - **Memory: 8 GB is the minimum, 16 GB is recommended.** With 8 GB, fit one
@@ -338,11 +337,11 @@ instead; it installs the same commands plus the test suite:
 git clone https://github.com/dataloton/rapid-mmm.git
 cd rapid-mmm
 py -3.12 -m venv .venv
-& .venv\Scripts\python.exe -m pip install -e ".[dev]"
+& .venv\Scripts\python.exe -m pip install -e ".[dev,report]"
 ```
 
 (On macOS or Linux: `python3.12 -m venv .venv`, then
-`.venv/bin/python -m pip install -e ".[dev]"`.)
+`.venv/bin/python -m pip install -e ".[dev,report]"`.)
 
 ### Try it first on the sample data
 

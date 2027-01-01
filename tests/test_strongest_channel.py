@@ -12,7 +12,7 @@ import pytest
 
 pytest.importorskip("pandas")
 
-from rapid_mmm.i18n import use  # noqa: E402
+from rapid_mmm.i18n import t, use  # noqa: E402
 from rapid_mmm.report import appendix, business, next_test  # noqa: E402
 from rapid_mmm.report.data import load  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
@@ -26,6 +26,13 @@ ONLY_THIS = "Don't pick a channel to grow from this ranking alone."
 
 
 loaded = cache(load)
+
+
+@pytest.fixture(scope="module", autouse=True)
+def in_dollars():
+    """The samples' currency (USD or CAD), as a report sets it from its run."""
+    with use("en", "CAD"):
+        yield
 
 
 def planted(rows, grades="CCC", spend=None) -> business.Facts:
@@ -63,9 +70,9 @@ def more(f) -> str:
 
 
 def budget_map(f) -> tuple[str, str]:
-    """Slide 10's headline and its box."""
+    """Slide 10's headline and its box, "" when it has none."""
     s = business.investment_map(f)
-    return str(s.headline), str(s.data["side"][2][1])
+    return str(s.headline), str(dict(s.data["side"][2:]).get(t("map.so_what"), ""))
 
 
 # ----------------------------------------------- the committed samples
@@ -116,7 +123,7 @@ def budget_map(f) -> tuple[str, str]:
      "Paid search sits furthest above the line. TV holds 36% of budget below it."),
 ])
 def test_the_samples_say_what_their_models_say(run, lang, head, answer, title, box):
-    with use(lang):
+    with use(lang, loaded(run).currency):
         f = business.Facts(deepcopy(loaded(run)))
         said = finding(f)[0], more(f), *budget_map(f)
     assert tuple(map(spaced, said)) == (head, answer, title, box)
@@ -361,21 +368,21 @@ def test_a_channel_the_report_leaves_out_is_never_the_strongest():
     f = planted([(1.0, 5.0, 2.0)] * 3, "CDB")
     del list(f.inp.models.values())[2].channels["search"]
     f = business.Facts(f.inp)
-    f.grade = {"tv": "C", "social": "B"}
+    f.grade |= {"tv": "C", "social": "B"}
     assert f.strongest() is None
     assert finding(f)[0] == ("The models don't agree on the strongest channel: paid search comes first in 2 and paid social "
                              "in 1.")
 
 
-def test_a_channel_the_report_leaves_out_brings_its_own_grade():
+def test_a_finding_that_names_a_channel_some_model_lacks_has_no_grade():
     f = planted([(1.0, 5.0, 2.0)] * 3, "CDB")
     del list(f.inp.models.values())[2].channels["search"]
     f.inp.grades = {"headline": {c: {"roi_grade": g} for c, g in (("tv", "C"), ("search", "D"), ("social", "B"))}}
     f = business.Facts(f.inp)
-    assert "search" not in f.grade and f.grade["social"] == "B"
+    assert (f.grade["search"], f.grade["social"]) == (business.rules.NOT_GRADED, "B")
     head, _, grade = finding(f)
     assert "paid search comes first in 2" in head
-    assert grade == "D"
+    assert grade == business.rules.NOT_GRADED
 
 
 def test_an_ungraded_report_is_told_to_grade_the_models():

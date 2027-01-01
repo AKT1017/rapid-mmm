@@ -294,7 +294,9 @@ extra spend, or plus a saving), `net_change_ci`, and
 `net_note` that says it in words. Judge the budget by those. They don't
 take off what the products sold cost you. They are given only when the
 outcome is revenue; for orders or another KPI, `net_note` says the spend
-can't be taken off it.
+can't be taken off it. It says the same, and why, when an export calls a
+column of orders `revenue` and
+[nobody chose that](engines.md#the-outcome-money-or-a-count).
 
 **Every model's answer.** With several models loaded, `every_model` puts
 the same budget to each of them, whichever `model` you named, and starts
@@ -608,8 +610,10 @@ A few rules keep the comparison fair:
   model held out the same weeks; otherwise you get a warning instead of
   numbers that look comparable but aren't.
 - **Warnings** flag models covering different periods, currencies or outcomes,
-  different current spend on a channel, channels only one model has, and
-  models whose health verdict is "Not reliable" or "Unknown".
+  different current spend on a channel, a channel that some model doesn't
+  include, and models whose health verdict is "Not reliable" or "Unknown". A
+  model without a channel the others have gives no budget advice to compare,
+  since it splits its budget over fewer channels.
 - **Knock-on conflicts.** With the same total budget, if one model moves money
   into a channel it has to take it from another. When the models rate that
   other channel alike, as with search and social here, the summary says in

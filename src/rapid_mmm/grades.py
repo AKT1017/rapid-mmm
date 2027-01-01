@@ -433,6 +433,8 @@ HEALTH_UNKNOWN = "the model's health is unknown"
 NOT_ASSESSED_CAP = {"agreement": "C", "convergence": "C", "experiment": "B",
                     "prior_part": "C", "predictive_check": "C", "prior_check": "C"}
 PRIOR_CHECK_NOT_ASSESSED = "prior check not assessed"
+# Its reason when the pair is there but was fitted without the channel (0.12.4).
+PAIR_LACKS_CHANNEL = "the uncalibrated fit doesn't include this channel, "
 # 0.12.2, two engines are the minimum (docs/DECISIONS.md, 2026-12-23): with
 # fewer, no grade goes above Likely. The not-assessed cap above is stricter
 # and stays; agreement_cap() is the lower of the two, so loosening that cap
@@ -628,6 +630,9 @@ CAP_QUESTION = (
      "Review the model's baseline and controls, then refit."),
     ("predictive check not assessed: ", "checks", NOT_ASSESSED_CAP["predictive_check"],
      "the holdout check wasn't run: {rest}", "Refit with the last weeks held out (a backtest)."),
+    (PRIOR_CHECK_NOT_ASSESSED + ": " + PAIR_LACKS_CHANNEL, "test", NOT_ASSESSED_CAP["prior_check"],
+     PAIR_LACKS_CHANNEL + "so whether the test moved the estimate wasn't checked",
+     "Fit the uncalibrated model again with this channel."),
     (PRIOR_CHECK_NOT_ASSESSED + ": ", "test", NOT_ASSESSED_CAP["prior_check"],
      "whether the test moved the estimate wasn't checked", "Grade it beside the fit made before calibration."),
     ("Robyn", "checks", "C", "Robyn has no posterior", "Fit a Bayesian engine for ranges."),
@@ -646,7 +651,7 @@ def cap_question(reason: str) -> tuple[str, str, str, str]:
     """(question, level, words, fix) of a cap grade_channel applied. A cap
     with no question stops grading: it would fall outside every answer."""
     for key, q, level, words, fix in CAP_QUESTION:
-        exact = not key.endswith(": ")
+        exact = not key.endswith((": ", ", "))
         if (exact and reason == key) or (not exact and reason.startswith(key)):
             return q, level, words.format(rest=reason[len(key):] if not exact else ""), fix
     raise InternalError(f"the grade reason {reason!r} belongs to no question (grades.CAP_QUESTION)")
@@ -821,7 +826,8 @@ FIX_ROUTES = {FIX_TEST: ROUTE_TEST, FIX_SETTLE: ROUTE_TEST, SET_ASIDE_FIX: ROUTE
 FIXES_WITHOUT_ROUTE = frozenset({
     FIX_NONE, FIX_PROXY, FIX_DATA, FIX_SECOND_MODEL, EXCLUSION_FIX, QUESTION_FIX["checks"], FIX_CALIBRATE,
     "Recalibrate on the test, or refit, before using this figure.",
-    "Grade it beside the fit made before calibration.", "Fit a Bayesian engine for ranges.",
+    "Grade it beside the fit made before calibration.", "Fit the uncalibrated model again with this channel.",
+    "Fit a Bayesian engine for ranges.",
     "Fix or refit the model before using it.", "Rerun the model's health checks.",
     "Fix or refit the model before comparing it.", "Fit the models on the same data file.",
     "Check the model's convergence before relying on it.", "Review the model's baseline and controls, then refit.",
@@ -1033,6 +1039,7 @@ CLIENT_KEYS_BY_PREFIX = {
     # preprocessed, derived or different file (grading's left_out reasons).
     "agreement not assessed: ": "other_data",
     # v0.12: the rest names why the check couldn't run (drafted for approval).
+    PRIOR_CHECK_NOT_ASSESSED + ": " + PAIR_LACKS_CHANNEL: "calibration_no_channel",
     PRIOR_CHECK_NOT_ASSESSED + ": ": "calibration_unchecked",
     # v0.12 messy-data fix (approved 2026-12-15).
     DATA_BLOCKED + ": ": "data_blocked",

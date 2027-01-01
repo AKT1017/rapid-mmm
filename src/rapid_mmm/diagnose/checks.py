@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .. import competitors, currencies, data_file, missing_weeks, regions
+from .. import competitors, currencies, data_file, missing_weeks, outcomes, regions
 from ..errors import UserValueError
 from ..knowledge import signals
 from . import anomalies, contents, count, panel, questionnaire, readout
@@ -155,7 +155,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
     cfg = json.loads(cfg_path.read_text(encoding="utf-8"))
     data_file.check_names(cfg)
     no_spend: list[str] = []
-    kpi_kind = {"revenue": "money", "non_revenue": "count"}.get(cfg.get("kpi_type"))
+    kpi_kind = outcomes.of_kpi_type(cfg.get("kpi_type"))
     if "coord_to_columns" in cfg:                       # a Meridian config
         cc = cfg["coord_to_columns"]
         # Reach-and-frequency channels have their own spend keys; before
@@ -197,6 +197,7 @@ def load(config: str | Path, *, experiments: str | Path | None = None,
                              geos=[str(g) for g in df[geo]])
     if readiness and not rpath.exists():
         rd.problems.append(f"the readiness file {rpath.as_posix()} doesn't exist")
+    # A fit reads neither this option nor the questionnaire's answer, so its models can lack this currency (issue 157).
     cfg_currency, answered = currencies.code(currency) or currencies.of_config(cfg), currencies.code(rd.currency)
     if cfg_currency and answered and answered != cfg_currency:
         rd.problems.append(f"kpi: the questionnaire's currency is {answered}, but the config's is {cfg_currency}")
@@ -248,7 +249,8 @@ def _gaps(p: Panel, d: pd.Series, steps: list[int], misdated: bool) -> dict:
     """The weeks some regions have and others don't. A week missing from
     every region, or from national data, is ``_cadence``'s to name.
     ``misdated``: it names a week dated on another day. The other regions
-    then seem to lack that date, and nobody should add a row for it."""
+    then seem to lack that date, and nobody should add a row for it. One
+    mistake still gives two findings (issue 159)."""
     if p.national:
         return (_c("structure.gaps", "pass", "Every week is there.") if steps == [7] else
                 _c("structure.gaps", "not applicable", "Fix the dates first (structure.cadence)."))
@@ -563,6 +565,15 @@ def anomaly_check(p: Panel) -> list[dict]:
 
 # ------------------------------------------------------------- 3. identifiability
 
+def _below_limit(value: float, limit: float, usual: str, finer: str) -> str:
+    """Show an extra decimal if a flagged value would round up to its limit."""
+    for spec in (usual, finer):
+        shown = format(value, spec)
+        if shown != format(limit, spec):
+            return shown
+    return f"just under {format(limit, usual)}"
+
+
 def identifiability(p: Panel, dc: dict) -> list[dict]:
     ch, out = dc["channels"], []
     bad = {c: v["spend_levels"] for c, v in ch.items() if v["shape"] == "not identifiable"}
@@ -577,7 +588,9 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
     rare = {c: round(v["national_weeks_on"] / v["weeks"], 3) for c, v in ch.items()
             if v["national_weeks_on"] / v["weeks"] < MIN_ON_AIR_SHARE}
     out.append(_c("identifiability.weeks_on_air", "warn" if rare else "pass",
-                  ("Rarely on air: " + ", ".join(f"{_label(c)} in {s:.0%} of weeks" for c, s in rare.items())
+                  ("Rarely on air: "
+                   + ", ".join(f"{_label(c)} in {_below_limit(s, MIN_ON_AIR_SHARE, '.0%', '.1%')} of weeks"
+                               for c, s in rare.items())
                    + f" (under {MIN_ON_AIR_SHARE:.0%}). Its effect rests on a handful of weeks.") if rare
                   else f"Every channel is on air in {MIN_ON_AIR_SHARE:.0%} of weeks or more.",
                   on_air_share={c: round(v["national_weeks_on"] / v["weeks"], 3) for c, v in ch.items()},
@@ -587,7 +600,8 @@ def identifiability(p: Panel, dc: dict) -> list[dict]:
             and v["within_geo_cv_on_air"] < MIN_WITHIN_GEO_CV}
     out.append(_c("identifiability.within_region", "warn" if flat else "pass",
                   (f"Little week-to-week variation{p.inside} when on air: "
-                   + ", ".join(f"{_label(c)} (cv {v:.2f})" for c, v in flat.items())
+                   + ", ".join(f"{_label(c)} (cv {_below_limit(v, MIN_WITHIN_GEO_CV, '.2f', '.3f')})"
+                               for c, v in flat.items())
                    + f" (under {MIN_WITHIN_GEO_CV:.2f}). Its effect is learnt from on/off switches only.")
                   if flat else ("Every channel varies from week to week while on air." if p.national
                                 else "Every channel varies within regions while on air."),
@@ -707,7 +721,8 @@ def mediator_shares(df: pd.DataFrame, p: Panel, control: str, design: tuple) -> 
     """Each channel's Shapley share of the control's explained variance in the
     mediator regression (Phase 3 decision 12): a channel is one player (all
     its lag columns), a coalition is worth the R² of the within-region fit on
-    its columns. Exact up to 12 channels, sampled above (2,000 orders, seed 0)."""
+    its columns. Exact up to 12 channels, sampled above (2,000 orders, seed 0),
+    which can take minutes (issue 156)."""
     from .. import grades
 
     ok, X, lags = design

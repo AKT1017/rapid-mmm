@@ -16,6 +16,7 @@ from statistics import median
 from .. import grades, i18n, outcomes, regions
 from ..compare import agreement_clause, agreement_tag, named_verdict
 from ..design import DEFAULT_PRE_WEEKS, FPR_RESOLUTION_WINDOWS, MAX_FPR, TARGET_ASSURANCE
+from ..errors import UserValueError
 from ..evidence import unbeaten
 from ..grades import (ROUTE_FLIGHTS, ROUTE_RETEST, ROUTE_TEST, ROUTE_VARIATION, client_words, fix_routes,
                       identifiability_reason, one_engine_note)
@@ -82,11 +83,18 @@ class Facts:
         self.models = list(inp.models.values())
         self.n = len(self.models)
         self.be = rules.breakeven(inp.margin)
+        # 0.12.4: ``channels``, the ones every model has, are ranked and graded.
+        # A channel some model lacks (``missing``) counts in the spend, the
+        # shares and the channel counts, and is named wherever it isn't shown.
+        # Totals and scenarios come from the models with every channel.
         self.channels = inp.channels()
+        self.every = inp.every_channel()
+        self.missing = inp.missing_channels()
+        self.whole = inp.whole()
         first = self.models[0]
-        self.spend = {c: first.channels[c].spend for c in self.channels}
+        self.spend = {c: inp.spend(c) for c in self.every}
         self.total_spend = sum(self.spend.values())
-        self.share = {c: self.spend[c] / self.total_spend for c in self.channels}
+        self.share = {c: self.spend[c] / self.total_spend for c in self.every}
         self.revenue = first.results.total_outcome
         self.roi_mid = {c: median(inp.per_model(c, "roi")) for c in self.channels}
         self.roi_lo = {c: min(inp.per_model(c, "roi")) for c in self.channels}
@@ -95,8 +103,10 @@ class Facts:
         # v0.12: a channel without a grade carries rules.NOT_GRADED, never a
         # letter (it was worded, and sometimes chipped, as a C).
         self.graded = bool(inp.grades)
-        self.grade = {c: inp.grade(c) or rules.NOT_GRADED for c in self.channels}
-        self.any_ungraded = any(g == rules.NOT_GRADED for g in self.grade.values())
+        self.grade = {c: rules.NOT_GRADED if c in self.missing else inp.grade(c) or rules.NOT_GRADED
+                      for c in self.every}
+        # Of the channels every model has: the others have their own reason.
+        self.any_ungraded = any(self.grade[c] == rules.NOT_GRADED for c in self.channels)
         self.weeks = first.results.period_weeks
         self.years = round(self.weeks / 52) if self.weeks else None
         self._next = None
@@ -165,7 +175,8 @@ class Facts:
         return "above" if c in self.above_be_everywhere() else "below" if c in self.below_be_everywhere() else "split"
 
     def largest(self):
-        return max(self.channels, key=lambda c: self.spend[c])
+        """The largest budget, also when a model lacks the channel."""
+        return max(self.every, key=lambda c: self.spend[c])
 
     def above_be_everywhere(self):
         return [c for c in self.channels if self.roi_lo[c] > self.be]
@@ -368,28 +379,82 @@ class Facts:
                 return client_words(r)
         return ""
 
+    def lacking(self, cs=None) -> list[tuple[list[str], list]]:
+        """The channels some model lacks (``cs``: some of them), those that
+        the same models lack together: [(channels, models)]."""
+        out: dict[tuple, list[str]] = {}
+        for c in self.missing if cs is None else cs:
+            out.setdefault(tuple(self.missing[c]), []).append(c)
+        return [(names, [self.inp.models[k] for k in keys]) for keys, names in out.items()]
+
+    def lackers(self) -> list[tuple[list, list[str]]]:
+        """The same by model, those that lack the same channels together:
+        [(models, channels)]."""
+        out: dict[tuple, list] = {}
+        for m in self.models:
+            if gone := tuple(c for c in self.missing if c not in m.channels):
+                out.setdefault(gone, []).append(m)
+        return [(ms, list(cs)) for cs, ms in out.items()]
+
+    def _lack(self, key: str, cs: list[str], ms: list, **more):
+        """A sentence of the catalogue about channels and the models without them."""
+        return t(key, names=self.lows(cs), n=len(cs), models=join([ENGINE_LABEL.get(m.engine, m.engine) for m in ms]),
+                 m=len(ms), **more)
+
+    def missing_note(self, key: str = "missing.not_shown", cs=None):
+        """What a slide says about the channels it leaves out, and which
+        model lacks them; "" when every model has every channel."""
+        return seq(*(self._lack(key, names, ms, share=fmt.pct(sum(self.share[c] for c in names)))
+                     for names, ms in self.lacking(cs)))
+
+    def ungraded_note(self, cs=None, ranked: bool = False):
+        """Why these channels have no grade, nor a place in the ranking on a
+        slide that ranks channels (``ranked``). In a run without grades
+        nothing has one, for its own reason, so it says only which model
+        lacks them."""
+        return self.missing_note("missing.lacks" if not self.graded else
+                                 "missing.not_ranked" if ranked else "missing.not_graded", cs)
+
+    def lackers_note(self, key: str):
+        """The same, about the models left out of a slide's totals."""
+        return seq(*(self._lack(key, cs, ms) for ms, cs in self.lackers()))
+
+    def puts(self, c) -> str:
+        """What each model that has the channel says it returns."""
+        has = [m for m in self.models if c in m.channels and m.channels[c].roi is not None
+               and not math.isnan(m.channels[c].roi)]
+        said = [t("missing.puts" if i == 0 else "missing.puts_too", model=ENGINE_LABEL.get(m.engine, m.engine),
+                  value=fmt.ratio(m.channels[c].roi)) for i, m in enumerate(has)]
+        return t("ans.stop", text=join(said)) if said else ""
+
+    def refits(self, key: str) -> list:
+        """The step for each model that lacks a channel: fit it again with it."""
+        return [self._lack(key, cs, ms) for ms, cs in self.lackers()]
+
+    # Totals: only the models with every channel. One without a channel
+    # leaves out what it brought in, or credits it to something else (0.12.4).
     def total_roi(self):
-        return [m.roi for m in self.models]
+        return [m.roi for m in self.whole]
 
     def total_share(self):
-        return [m.incremental / m.results.total_outcome for m in self.models]
+        return [m.incremental / m.results.total_outcome for m in self.whole]
 
     def point_only(self) -> list:
         """Models that give a single estimate of total ROI and no 90% range."""
-        return [m for m in self.models if not m.roi_ci]
+        return [m for m in self.whole if not m.roi_ci]
 
     def all_above(self, x: float) -> bool:
         """Every model's 90% range for total ROI is above x. A model without a
         range never confirms this (its estimate isn't a range), but its
         estimate below x contradicts it; with no range at all, nothing is
         confirmed."""
-        ranged = [m for m in self.models if m.roi_ci]
+        ranged = [m for m in self.whole if m.roi_ci]
         return bool(ranged) and all(m.roi_ci[0] > x for m in ranged) \
             and all(m.roi > x for m in self.point_only())
 
     def all_below(self, x: float) -> bool:
         """Every model's 90% range for total ROI is below x (as all_above)."""
-        ranged = [m for m in self.models if m.roi_ci]
+        ranged = [m for m in self.whole if m.roi_ci]
         return bool(ranged) and all(m.roi_ci[1] < x for m in ranged) \
             and all(m.roi < x for m in self.point_only())
 
@@ -419,7 +484,7 @@ class Facts:
     def point_only_note(self) -> list[str]:
         """The footnote naming models whose figures have no range, for slides
         whose claims rest on the models' 90% ranges."""
-        pts = [ENGINE_LABEL.get(m.engine, m.engine) for m in self.point_only()]
+        pts = [ENGINE_LABEL.get(m.engine, m.engine) for m in self.models if not m.roi_ci]
         if not pts:
             return []
         return [t("note.point_only", names=join(pts), n=len(pts))]
@@ -513,13 +578,17 @@ def cover(f: Facts) -> Slide:
     meta = [t("cover.period", period=inp.run["period_label"]),
             t("cover.weeks", n=f.weeks) if f.weeks else "",
             t("cover.regions", n=geos) if geos else "",
-            t("cover.channels", n=len(f.channels)), inp.currency or ""]
+            t("cover.channels", n=len(f.every)), inp.currency or ""]
+    with_grade = sum(f.grade[c] != rules.NOT_GRADED for c in f.every)
+    some = f.graded and f.missing and with_grade       # not one grade per channel
     return Slide(
         "cover", "business", t("cover.kicker"), seq(line1, plain(line2)), "cover.payback_and_grades",
         data={"agency": wl.get("agency") or "", "client": wl.get("client") or inp.run["client"],
               "eyebrow": t("cover.eyebrow", period=inp.run.get("period_short", inp.run["period_label"])),
               "title": [[[line1, False]], emphasis(line2)],
-              "subtitle": t("cover.subtitle" if f.graded else "cover.subtitle_ungraded", n=f.n),
+              "subtitle": t("cover.subtitle_some" if some else "cover.subtitle" if f.graded and not f.missing else
+                            "cover.subtitle_ungraded", n=f.n,
+                            **({"graded": with_grade, "total": len(f.every)} if some else {})),
               "meta": seq(*meta, sep=" · ")},
         dark=True)
 
@@ -552,8 +621,8 @@ def _no_strongest(f: Facts):
         head = t("find.strongest_none", counts=join([*said, t("find.level_in", k=level)], "clauses")
                  if level else join(said))
     # The weakest grade of the channels it names, as in _finding_above, or of
-    # the level ones when it names none.
-    grade = max(f.grade.get(c) or f.inp.grade(c) or rules.NOT_GRADED for c in firsts or [c for top in tops for c in top])
+    # the level ones when it names none ("–" with a channel some model lacks).
+    grade = max(f.grade[c] for c in firsts or [c for top in tops for c in top])
     return None, head, t("find.strongest_none_sub"), grade
 
 
@@ -629,6 +698,24 @@ def _finding_largest(f: Facts):
     return c, g, head, sub
 
 
+def _findings_missing(f: Facts) -> list[dict]:
+    """The channels some model lacks: named with their share of spend and the
+    model, never ranked or graded beside the others (0.12.4). The largest
+    budget comes first, on its own; the rest go together by model."""
+    big = f.largest() if f.largest() in f.missing else None
+    out = []
+    if big:
+        ((_, ms),) = f.lacking([big])
+        out.append({"grade": rules.NOT_GRADED, "sub": f.puts(big),
+                    "head": f._lack("missing.largest", [big], ms, share=fmt.pct(f.share[big]), name=f.lab(big))})
+    # One finding for the rest, whichever models lack them: the summary has
+    # room for one, and the top 10 for ten in all.
+    if rest := [c for c in f.missing if c != big]:
+        out.append({"grade": rules.NOT_GRADED, "sub": f.puts(rest[0]) if len(rest) == 1 else "",
+                    "head": f.missing_note("missing.finding", rest)})
+    return out
+
+
 def _finding_unreadable(f: Facts):
     cs = [c for c in f.need_variation() if f.grade[c] == "D"]
     if not cs:
@@ -646,16 +733,16 @@ def executive(f: Facts) -> Slide:
         tail = t("exec.second_first" if f.second_model_first() else "exec.evidence_first" if f.no_test() else
                  "exec.test_first" if f.graded else "exec.ungraded")
     headline = seq(t("exec.earned", amount=about), tail)
-    inc = [m.incremental for m in f.models]
+    inc = [m.incremental for m in f.whole]
     verdict = f.profit_verdict()
     kpis = [
         {"label": t("kpi.revenue"), "value": fmt.money_range(min(inc), max(inc)),
          "sub": t("kpi.of_revenue", share=fmt.pct_range(min(f.total_share()), max(f.total_share()))),
          "warn": False},
         {"label": t("kpi.per_unit"), "value": fmt.ratio_range(lo_r, hi_r),
-         "sub": t("kpi.across", n=f.n), "warn": False},
+         "sub": t("kpi.across_whole" if f.missing else "kpi.across", n=len(f.whole)), "warn": False},
         {"label": t("kpi.spend"), "value": fmt.compact(f.total_spend),
-         "sub": t("kpi.channels", n=len(f.channels), years=f.years or 0), "warn": False},
+         "sub": t("kpi.channels", n=len(f.every), years=f.years or 0), "warn": False},
         {"label": t("kpi.at_margin", margin=fmt.pct(inp.margin)),
          "value": t({"pays back": "kpi.pays_back", "below breakeven": "kpi.below",
                      "around breakeven": "kpi.around"}[verdict]),
@@ -670,16 +757,18 @@ def executive(f: Facts) -> Slide:
         cs, g, head, sub = x
         findings.append({"grade": g, "head": head, "sub": sub})
         used |= set(cs)
-    c, g, head, sub = _finding_largest(f)
-    if c not in used:
-        findings.append({"grade": g, "head": head, "sub": sub})
-        used.add(c)
+    if f.largest() not in f.missing:
+        c, g, head, sub = _finding_largest(f)
+        if c not in used:
+            findings.append({"grade": g, "head": head, "sub": sub})
+            used.add(c)
+    findings += _findings_missing(f)
     x = _finding_unreadable(f)
     if x:
         cs, head, sub = x
         findings.append({"grade": "D", "head": head, "sub": sub})
     # The decision box.
-    steps = []
+    steps = f.refits("step.refit_missing")
     nx = f.next()
     nt = nx.channel
     if f.second_model():
@@ -712,7 +801,8 @@ def executive(f: Facts) -> Slide:
         moves = [t(f"move.{k}", names=f.lows(cs), n=len(cs))
                  for k, cs in (("add", add), ("cut", cut), ("hold_margin", margin), ("hold_unclear", unclear),
                                ("hold_mid", mid)) if cs] \
-            + ([t("move.hold_rest", names=f.lows(rest, most=3))] if rest else [])
+            + ([t("move.hold_rest", names=f.lows(rest, most=3))] if rest else []) \
+            + ([t("move.hold_missing", names=f.lows(list(f.missing), most=3), n=len(f.missing))] if f.missing else [])
         decision = {"value": sentence(*moves), "note": t("exec.decision_note", be=fmt.ratio(f.be))}
     else:
         decision = {"value": t("exec.hold_split"),
@@ -721,6 +811,7 @@ def executive(f: Facts) -> Slide:
     return Slide("exec", "business", t("exec.kicker"), headline, "exec.roi_range_and_grades",
                  data={"kpis": kpis, "findings": findings, "decision": decision},
                  footnotes=[t("exec.footnote", margin=rules.margin_label(inp.margin))]
+                 + ([] if inp.currency else [t("exec.no_currency")])
                  + ([t("answers.standing")] if f.graded else []))
 
 
@@ -752,24 +843,28 @@ def questions(f: Facts) -> Slide:
 
     # 1. Is media driving revenue?
     lo_r, hi_r = min(f.total_roi()), max(f.total_roi())
+    # With a channel missing from a model, only the models with every channel
+    # answer the first two questions, and the answers say so (0.12.4).
+    some = {"n": len(f.whole)} if f.missing else {}
     if f.all_above(0):
-        ask("q.drives", "yes", t("q.drives_yes", range=fmt.ratio_range(lo_r, hi_r)))
+        ask("q.drives", "yes", t("q.drives_yes_whole" if some else "q.drives_yes", range=fmt.ratio_range(lo_r, hi_r), **some))
     else:
-        no_range = len(f.point_only()) == f.n
+        no_range = len(f.point_only()) == len(f.whole)
         ask("q.drives", "not_yet",
-            t("q.drives_no_range" if no_range else "q.drives_zero_range"
-              if any(m.roi_ci and m.roi_ci[0] <= 0 for m in f.models) else "q.drives_zero"),
+            t(("q.drives_no_range_whole" if some else "q.drives_no_range") if no_range else "q.drives_zero_range"
+              if any(m.roi_ci and m.roi_ci[0] <= 0 for m in f.whole) else "q.drives_zero"),
             t("q.drives_path"))
     # 2. Does media pay back in profit?
     v = f.profit_verdict()
-    above = sum(m.roi > f.be for m in f.models)
+    above = sum(m.roi > f.be for m in f.whole)
     q2 = t("q.profit", margin=rules.margin_label(inp.margin))
     if v == "pays back":
-        ask(q2, "yes", t("q.profit_yes", be=be))
+        ask(q2, "yes", t("q.profit_yes_whole" if some else "q.profit_yes", be=be, **some))
     elif v == "below breakeven":
-        ask(q2, "not_yet", t("q.profit_no", be=be), t("q.profit_no_path"))
+        ask(q2, "not_yet", t("q.profit_no_whole" if some else "q.profit_no", be=be, **some), t("q.profit_no_path"))
     else:
-        ask(q2, "partly", t("q.profit_partly", be=be, above=above, below=f.n - above),
+        ask(q2, "partly", t("q.profit_partly_whole" if some else "q.profit_partly", be=be, above=above,
+                            below=len(f.whole) - above, **some),
             t("q.profit_partly_path_no_test" if f.no_test() else "q.profit_partly_path"))
     # 3. More budget?
     good = f.add_to()            # the decision's "add to" (next dollar above breakeven)
@@ -785,26 +880,27 @@ def questions(f: Facts) -> Slide:
     path_b = t("q.route", steps=join(route)) if route else None
     held = [t(f"q.{k}", names=f.lows(cs), n=len(cs))
             for k, cs in (("held_margin", margin), ("held_unclear", unclear)) if cs]
+    gone = f.missing_note("missing.not_in_answer")
     if good:
         ask("q.more", "yes", seq(t("q.more_yes", names=f.lows(good), grades=join(sorted({f.grade[c] for c in good}))),
-                                 *held))
+                                 *held, gone))
     elif held:
-        ask("q.more", "not_yet", seq(*held), t("q.held_path"))
+        ask("q.more", "not_yet", seq(*held, gone), t("q.held_path"))
     else:
-        ask("q.more", "not_yet", _nothing_to_add_to(f), path_b if f.graded else t("q.more_ungraded_path"))
+        ask("q.more", "not_yet", seq(_nothing_to_add_to(f), gone), path_b if f.graded else t("q.more_ungraded_path"))
     # 4. Less budget?
     weak = f.below_be_everywhere()
     weak_ab = [c for c in weak if f.grade[c] in ("A", "B")]
     if weak_ab:
-        ask("q.less", "yes", t("q.less_yes", names=f.lows(weak_ab)))
+        ask("q.less", "yes", seq(t("q.less_yes", names=f.lows(weak_ab)), gone))
     elif weak:
         letters = sorted({f.grade[c] for c in weak} - {rules.NOT_GRADED})
         ask("q.less", "not_yet",
-            t("q.less_no", names=f.lows(weak, most=3), n=len(weak), grades="some" if letters else "none",
-              letters=join(letters, "or"), some_ungraded=any(f.grade[c] == rules.NOT_GRADED for c in weak)),
+            seq(t("q.less_no", names=f.lows(weak, most=3), n=len(weak), grades="some" if letters else "none",
+                  letters=join(letters, "or"), some_ungraded=any(f.grade[c] == rules.NOT_GRADED for c in weak)), gone),
             t("q.less_path_ungraded" if not letters else "q.less_path_no_test" if f.no_test() else "q.less_path"))
     else:
-        ask("q.less", "not_yet", t("q.less_none"),
+        ask("q.less", "not_yet", seq(t("q.less_none"), gone),
             t("q.less_none_path_no_test" if f.no_test() else "q.less_none_path"))
     # 5. Test next?
     nx = f.next()
@@ -825,10 +921,16 @@ def questions(f: Facts) -> Slide:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
     elif nx.top:
         ask("q.next", "not_yet", seq(t("q.next_none", name=f.lab(nx.top), no_design=f.no_design(nx.top),
-                                       others=len(nx.short) > 1), f.no_revenue_note(), f.chance_note()),
+                                       # a channel some model lacks wasn't tried
+                                       others=len(nx.short) > 1 and not f.missing),
+                                     f.no_revenue_note(), f.chance_note()),
             seq(*nx.help) if nx.help else None)
         if qs[-1]["path"]:
             qs[-1]["path_label"] = t("q.next_help", name=f.lab(nx.top).upper())
+    elif nx.waits_for:
+        ((_, ms),) = f.lacking([nx.waits_for])
+        ask("q.next", "not_yet", f._lack("q.next_missing", [nx.waits_for], ms, name=f.lab(nx.waits_for),
+                                         share=fmt.pct(f.share[nx.waits_for])), seq(*f.refits("step.refit_missing")))
     else:
         k = ("q.next_second" if f.only_second_model() else "q.next_no") if f.graded else "q.next_ungraded"
         ask("q.next", "not_yet", t(k), t(f"{k}_path"))
@@ -848,12 +950,12 @@ def _correlated_group(f: Facts):
     if w is None or not cfg:
         return None
     spend = channel_spend(w, cfg)
-    cols = [c for c in f.channels if c in spend]
+    cols = [c for c in f.every if c in spend]
     nat = spend[cols].groupby(w[cfg["date_column"]]).sum()
     corr = nat.corr()
     adj = {c: {d for d in cols if d != c and corr.loc[c, d] > CORR_FLAG} for c in cols}
     best, seen = [], set()
-    for c in f.channels:
+    for c in f.every:
         if c in seen or not adj.get(c):
             continue
         comp, stack = set(), [c]
@@ -864,7 +966,7 @@ def _correlated_group(f: Facts):
                 stack += list(adj[x] - comp)
         seen |= comp
         if len(comp) > len(best):
-            best = [d for d in f.channels if d in comp]
+            best = [d for d in f.every if d in comp]
     return best or None
 
 
@@ -874,8 +976,9 @@ def top10(f: Facts) -> Slide:
     lo_r, hi_r = min(f.total_roi()), max(f.total_roi())
     v = f.profit_verdict()
     out.append({"grade": None,
-                "head": t("top.drove", share=fmt.pct_range(min(f.total_share()), max(f.total_share())),
-                          range=fmt.ratio_range(lo_r, hi_r), n=f.n),
+                "head": t("top.drove_whole" if f.missing else "top.drove",
+                          share=fmt.pct_range(min(f.total_share()), max(f.total_share())),
+                          range=fmt.ratio_range(lo_r, hi_r), n=len(f.whole)),
                 "sub": t("top.drove_sub", margin=rules.margin_label(inp.margin),
                          verdict={"pays back": "above", "below breakeven": "below",
                                   "around breakeven": "around"}[v])})
@@ -887,12 +990,14 @@ def top10(f: Facts) -> Slide:
         cs, g, head, sub = x
         out.append({"grade": g, "head": head, "sub": sub})
         used |= set(cs)
-    c, g, head, _ = _finding_largest(f)
-    if c not in used:
-        m = f.mroi[c]
-        sub = t("top.next_less" if max(m) < 1 else "top.next", range=fmt.ratio_range(min(m), max(m))) if m else ""
-        out.append({"grade": g, "head": head, "sub": sub})
-        used.add(c)
+    if f.largest() not in f.missing:
+        c, g, head, _ = _finding_largest(f)
+        if c not in used:
+            m = f.mroi[c]
+            sub = t("top.next_less" if max(m) < 1 else "top.next", range=fmt.ratio_range(min(m), max(m))) if m else ""
+            out.append({"grade": g, "head": head, "sub": sub})
+            used.add(c)
+    out += _findings_missing(f)
     weak = [c for c in f.below_revenue_in_most() if c not in used]
     if weak:
         g = max(f.grade[c] for c in weak)       # never an invented C (v0.12)
@@ -910,7 +1015,7 @@ def top10(f: Facts) -> Slide:
                     "head": t("top.spread", name=f.lab(spread), lo=fmt.ratio(f.roi_lo[spread], 1),
                               hi=fmt.ratio(f.roi_hi[spread], 1)),
                     "sub": t("top.spread_sub")})
-    reg = [m for m in f.models if m.regions]
+    reg = [m for m in f.whole if m.regions]
     if reg:
         m = reg[0]
         shares = {}
@@ -957,13 +1062,15 @@ def top10(f: Facts) -> Slide:
     # finding can be "–" too (no model passes for it): its note is the
     # channel one, so neither chip is explained by the other's reason.
     aggregate = any(x["grade"] is None for x in out)
-    ungraded_channel = any(x["grade"] == rules.NOT_GRADED for x in out)
+    ungraded_channel = f.any_ungraded and any(x["grade"] == rules.NOT_GRADED for x in out)
     for i, x in enumerate(out, 1):
         x["n"] = f"{i:02d}"
         if x["grade"] is None:
             x["grade"] = rules.NOT_GRADED
     head = t("top.headline", n=len(out))
     notes = (([rules.not_graded_finding_note(inp.one_series)] if aggregate else [])
+             # A channel some model lacks is "–" for that reason, not the others.
+             + ([f.missing_note("missing.not_graded")] if f.missing else [])
              + ([rules.NOT_GRADED_NOTE] if ungraded_channel else [])) if f.graded else []
     return Slide("top10", "business", t("top.kicker"), head, "top10.count", data={"findings": out},
                  footnotes=notes)
@@ -1122,10 +1229,10 @@ def investment(f: Facts) -> Slide | None:
     w, cfg, yr, years = _years(f)
     if not years:
         return None
-    tab = channel_spend(w, cfg)[f.channels].groupby(yr).sum()
+    tab = channel_spend(w, cfg)[f.every].groupby(yr).sum()
     last, prev = years[-1], years[-2] if len(years) > 1 else None
     tot = tab.sum(axis=1)
-    order = sorted(f.channels, key=lambda c: -float(tab.loc[last, c]))
+    order = sorted(f.every, key=lambda c: -float(tab.loc[last, c]))
     rows = []
     for c in order:
         v = [float(tab.loc[y, c]) for y in years]
@@ -1208,8 +1315,9 @@ def returns(f: Facts) -> Slide:
         parts.append(cl)
     head = sentence(*parts) if parts else t("returns.neither")
     clipped = [f.lab(c) for c in f.channels if f.roi_hi[c] > xmax]
+    gone = f.missing_note("missing.returns")
     return Slide("returns", "business", t("returns.kicker"), head, "returns.breakeven_every_model",
-                 data={"chart": "range_rows", "rows": rows, "xmax": xmax,
+                 data={"chart": "range_rows", "rows": rows, "xmax": xmax, **({"missing": gone} if gone else {}),
                        "xticks": [[v, fmt.ratio(v, 0)] for v in _axis_ticks(xmax)],
                        "revenue_be": [1.0, t("returns.revenue_breakeven", value=fmt.index(1, 1))],
                        "profit_be": [f.be, t("returns.profit_breakeven", value=fmt.ratio(f.be),
@@ -1233,23 +1341,31 @@ def investment_map(f: Facts) -> Slide:
     big, best = f.largest(), f.strongest()
     side = f.side(big)
     top = f.highest()           # the bubble's place, whatever each model ranks first
-    if best is None:
+    if big in f.missing:        # no bubble, so nothing to say about where it sits
+        ((_, ms),) = f.lacking([big])
+        head = f._lack("missing.map", [big], ms)
+    elif best is None:
         k = "no_first" if f.firsts() else "level"
         head = t(f"map.{k}_split") if side == "split" else t(f"map.{k}", below=side == "below")
     else:
         # Named when the box names another channel as the highest.
         said = {"side": side, "every": f.every_first(), "k": f.firsts()[best], "n": f.n,
                 "named": best != top, "name": f.low(best)}
-        ranks = sorted(f.channels, key=lambda c: f.spend[c])
+        ranks = sorted(f.every, key=lambda c: f.spend[c])
         pos = ranks.index(best) / max(len(ranks) - 1, 1)
         head = t("map.same", **said) if big == best else \
             t("map.headline", size="small" if pos < 1 / 3 else "mid" if pos < 2 / 3 else "large", **said)
-    xmax = max(f.spend.values()) * 1.15
+    widest = max(p["spend"] for p in pts)
+    xmax = widest * 1.15
     step = 10 ** math.floor(math.log10(xmax / 4))
     step = next(s * step for s in (1, 2, 4, 5, 10) if xmax / (s * step) <= 5)
     xt = [i * step for i in range(int(xmax // step) + 1)]
-    # The reference's 0.3-14 range, widened when a channel's middle value falls outside it.
-    ylo = min(0.3, min(f.roi_mid.values()) / 1.6)
+    # The reference's 0.3-14 range, widened when a channel's middle value falls
+    # outside it. A log scale starts above zero, so a return that prints as
+    # 0.0, or one below zero, leaves the range alone: its bubble sits on the
+    # bottom edge, and the text beside the chart says so (0.12.4).
+    edge = [c for c in f.channels if f.roi_mid[c] < 0.05]
+    ylo = min([0.3, *(f.roi_mid[c] / 1.6 for c in f.channels if c not in edge)])
     yhi = max(14.0, max(f.roi_mid.values()) * 1.6)
     so = []
     level = [fmt.ratio(v, 1) for v in f.roi_mid.values()].count(fmt.ratio(f.roi_mid[top], 1)) > 1
@@ -1257,18 +1373,23 @@ def investment_map(f: Facts) -> Slide:
         k = f.side(top)
         so.append(t(f"map.best_{k}", name=f.lab(top),
                     **({"k": sum(v > f.be for v in f.inp.per_model(top, "roi")), "n": f.n} if k == "split" else {})))
-    if side != "above":
+    if side != "above" and big not in f.missing:
         so.append(t(f"map.big_{side}", name=f.lab(big), share=fmt.pct(f.share[big])))
+    # The headline names the largest budget when it isn't on the map; the
+    # others without a bubble are named here.
+    gone = f.missing_note(cs=[c for c in f.missing if c != big])
     return Slide("map", "business", t("map.kicker"), head, "map.largest_vs_best",
                  data={"chart": "bubble_log_y", "points": pts, "be": f.be,
                        "yticks": [[v, fmt.ratio(v, 1 if v < 1 or v == 2.5 else 0)]
                                   for v in (0.1, 0.2, 0.5, 1, f.be, 5, 10, 20, 50) if ylo <= v <= yhi],
-                       "ymin": ylo, "ymax": yhi, "xmax": xt[-1] if xt[-1] >= max(f.spend.values()) else xmax,
+                       "ymin": ylo, "ymax": yhi, "xmax": xt[-1] if xt[-1] >= widest else xmax,
                        "xticks": [[v, fmt.tick(v) if v else "0"] for v in xt],
                        "xlabel": t("map.xlabel", unit=fmt.unit(f.inp.currency)), "ylabel": t("map.ylabel"),
                        "side": [[t("map.read"), t("map.read_text")],
                                 ["", t("map.faded" if f.graded else "map.faded_ungraded")],
-                                [t("map.so_what"), seq(*so)]]},
+                                *([["", t("map.off_scale", names=f.lows(edge), n=len(edge))]] if edge else []),
+                                *([["", gone]] if gone else []),
+                                *([[t("map.so_what"), seq(*so)]] if so else [])]},
                  footnotes=[t("map.footnote", be=fmt.ratio(f.be), margin=rules.margin_label(f.inp.margin))])
 
 
@@ -1324,6 +1445,8 @@ def diverge(f: Facts) -> Slide:
     side = [[t("diverge.why"), t("diverge.why_text")],
             [t("diverge.proof"), t("diverge.proof_text", flagged=bool(blind), names=f.lows(blind),
                                    second=f.only_second_model())]]
+    if f.missing:
+        side.insert(0, ["", f.missing_note()])
     ticks = [v for v in (0.5, 1, 2, 5, 10, 30)]
     # A model fitted on a derived or preprocessed file says so on the slide
     # that compares engines, not only in the run file (v0.12).
@@ -1355,38 +1478,47 @@ def diverge(f: Facts) -> Slide:
 
 
 def curves(f: Facts) -> Slide:
-    best, big = f.highest(), f.largest()
-    third = [c for c in sorted(f.channels, key=lambda c: -f.roi_mid[c]) if c not in (best, big)][:1]
-    picks = [best, big] + third
+    # Only channels every model has can be drawn. A largest budget some model
+    # lacks isn't replaced by the next largest: its line is left out.
+    best, big = f.highest(), f.largest() if f.largest() not in f.missing else None
+    ranked = [c for c in sorted(f.channels, key=lambda c: -f.roi_mid[c]) if c not in (best, big)]
+    picks = [best, *([big] if big else [])]
+    picks += ranked[:3 - len(picks) if big is None else 1]
     panels = []
     for c in picks:
         lines = []
         cur = f.spend[c]
         xmax = cur * 3
-        ymax = 0.0
+        ymax = ymin = 0.0
         for m in f.models:
             ch = m.results.channels[c]
             xs = [xmax * i / 40 for i in range(41)]
             ys = [ch.predict(x) for x in xs]
-            ymax = max(ymax, max(ys))
+            ymax, ymin = max(ymax, max(ys)), min(ymin, min(ys))
             lines.append({"engine": m.engine, "colour": ENGINE_COLOUR.get(m.engine, "#64748B"),
                           "x": xs, "y": ys})
         mr = f.mroi[c]
         rr = f.inp.per_model(c, "roi")
+        # The axis goes below zero with a curve that does, and a channel with
+        # no effect in any model is a flat line on the zero (0.12.4).
+        ymax, ymin = ymax * 1.05, ymin * 1.05
         panels.append({"chart": "line_xy", "channel": f.lab(c), "grade": f.grade[c], "lines": lines,
-                       "xmax": xmax, "ymax": ymax * 1.05, "today": cur,
+                       "xmax": xmax, "ymax": ymax if ymax or ymin else 1, **({"ymin": ymin} if ymin else {}),
+                       "today": cur,
                        "today_label": t("curves.today", amount=fmt.compact(cur)),
                        "xticks": [[0, "0"], [xmax / 2, fmt.tick(xmax / 2)], [xmax, fmt.tick(xmax)]],
-                       "yticks": [[0, "0"], [ymax * 1.05 / 2, fmt.tick(ymax * 1.05 / 2)],
-                                  [ymax * 1.05, fmt.tick(ymax * 1.05)]],
+                       "yticks": [[0, "0"], *([v, fmt.tick(v)] for v in (ymax / 2, ymax, ymin)
+                                              if abs(v) > (ymax - ymin) / 20)],
                        "note": emphasis(t("curves.note", next=fmt.ratio_range(min(mr), max(mr)) if mr else fmt.na(),
                                           average=fmt.ratio_range(min(rr), max(rr))))})
-    mb, mg = median(f.mroi[best]), median(f.mroi[big])
-    head = t("curves.headline", best=f.low(best), best_return=fmt.dollars_or_cents(mb), two=big != best,
+    shown = big or best
+    mb, mg = median(f.mroi[best]), median(f.mroi[shown])
+    head = t("curves.headline", best=f.low(best), best_return=fmt.dollars_or_cents(mb), two=shown != best,
              tag=f" {rules.grade_tag('D')}" if f.grade[best] == "D" else "",
-             largest=f.low(big), largest_return=fmt.dollars_or_cents(mg))
+             largest=f.low(shown), largest_return=fmt.dollars_or_cents(mg))
     return Slide("curves", "business", t("curves.kicker"), head, "curves.next_dollar",
                  data={"panels": panels, "xlabel": t("curves.xlabel"),
+                       **({"missing": f.missing_note()} if f.missing else {}),
                        "legend": [[ENGINE_LABEL.get(m.engine, m.engine), ENGINE_COLOUR.get(m.engine, "#64748B")]
                                   for m in f.models]},
                  footnotes=[t("curves.footnote")])
@@ -1483,9 +1615,9 @@ def roadmap(f: Facts) -> Slide:
     nx = f.next()
     nt = nx.channel
     nv = f.need_variation()
-    tests = next_test.order(f)
+    tests = [] if nx.waits_for else next_test.order(f)
     off_peak = f.off_peak()
-    s1, s2, s3 = [], [], []
+    s1, s2, s3 = f.refits("road.refit_missing"), [], []
     if not f.graded:
         s1.append(t("road.grade"))
     second_model = f.second_model_first()
@@ -1573,6 +1705,13 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
         return slides, ["Every model fails the shared health standard: only the cover and a notice are shown."]
     from . import appendix
     f = Facts(inp)
+    if f.channels and max(f.roi_mid.values()) <= 0:
+        raise UserValueError(
+            what="no channel's return is above zero, so the models find no gain from any media.",
+            why="the report ranks channels by what they bring in, and there is nothing to rank.",
+            next_step="if this was a short trial fit, run a full one. If one model is at fault, take it out of "
+                      "the run file's models. Then build the report again. If the result is right, show it on "
+                      "the dashboard instead.")
     slides, notes = [], []
     for b in BUILDERS[:BUILDERS.index(curves) + 1] + [appendix.scenarios_overview] \
             + BUILDERS[BUILDERS.index(curves) + 1:]:
@@ -1584,15 +1723,40 @@ def build(inp: Inputs) -> tuple[list[Slide], list[str]]:
     more, more_notes = appendix.build(f)
     slides += more
     notes += more_notes
+    notes += _missing_build_notes(f)
     footer = _footer(inp)
     for s in slides:
         s.data.setdefault("footer", footer)
         # v0.12: a "–" chip (no grade) is explained on its slide; a missing
         # grade showed an unexplained "•" or an invented C before.
-        if (_shows_not_graded(s.data) and rules.NOT_GRADED_NOTE not in s.footnotes
+        if not _shows_not_graded(s.data):
+            continue
+        # A channel some model lacks has its own reason, which its finding
+        # gives on the summary and the top 10, and the headline on its own
+        # page (0.12.4).
+        why = (f.ungraded_note(), f.ungraded_note(ranked=True)) if f.missing else ()
+        if why and s.kind not in ("exec", "top10") and s.headline not in why and not set(why) & set(s.footnotes):
+            s.footnotes.append(why[0])
+        if (f.any_ungraded and rules.NOT_GRADED_NOTE not in s.footnotes
                 and rules.not_graded_finding_note(inp.one_series) not in s.footnotes):
             s.footnotes.append(rules.NOT_GRADED_NOTE)
     return slides, notes
+
+
+def _missing_build_notes(f: Facts) -> list[str]:
+    """For the analyst, in English like the other build notes: the channels
+    some model lacks, by the run file's model names, and what to do when a
+    model has the channel under another name."""
+    def words(xs):
+        return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    out = []
+    for cs, ms in f.lacking():
+        names, keys = words(cs), words([m.key for m in ms])
+        one, single = len(cs) == 1, len(ms) == 1
+        out.append(f"{names} {'is' if one else 'are'}n't ranked or graded: {keys} {'does' if single else 'do'}n't "
+                   f"include {'it' if one else 'them'}. If {'it has' if single else 'they have'} "
+                   f"{names if one else 'them'} under another name, use one name in every fit config and fit again.")
+    return out
 
 
 def _shows_not_graded(x) -> bool:

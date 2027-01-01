@@ -435,3 +435,52 @@ plan could have been worked out under different limits.
   C's had been written by `grade_models`, not `grade_businesses.py`, whose
   run changed its dataset label and export paths, so C was rewritten the
   way it was made.
+
+## A page that contacts nobody
+
+*2026-12-27, v0.12.4.* Up to 0.12.3 the page loaded Chart.js from jsDelivr.
+It is now in the package and copied into each page.
+
+- The npm file matched the hash the page already pinned, so the charts run
+  the same code as before.
+- Its last line names a source map the page doesn't have, and a browser's
+  developer tools would ask for it. `chart_library` drops that line from the
+  page and leaves the vendored file as released.
+- The licence of a bundled file covers only its own project. Chart.js's
+  build includes @kurkle/color, also MIT, whose notice has to ship as well.
+- `tests/js/page_text.js` records every way a script can reach the network
+  (`fetch`, an image's `src` and so on) as an error, so every test that reads
+  a page checks it. It also runs the page's own copy of Chart.js before it
+  swaps in the stand-in.
+- The fake page can't show that charts are drawn. I opened business F's page
+  in Chrome with every connection sent to a proxy that isn't there, and the
+  charts drew.
+
+## A best of needs something above zero
+
+*2026-12-31, v0.12.4.* The page's sentences picked the channel with `max()`,
+which gives a winner on any run. On copies of business F's Robyn fit with no
+return above zero, the page said:
+
+- "Online video has the highest ROI in the model", with all four channels equal;
+- "Online video is the largest media contributor at 0%";
+- "Robyn would move about C$6.11M out of TV and most into Online video", when the
+  plan cut every channel and left the money unspent;
+- "Online video is closest to saturation: its next unit of spend returns −0.09,
+  against −0.20 on average", and that returns "rise before they fall". A curve
+  that only falls does neither.
+
+The last one appears only below zero. At exactly zero there is no ratio of the
+two returns, so the sentence was already left out, and a check at zero alone
+missed it.
+
+A model with nothing above zero now gets sentences of its own, and beside other
+models it is named. Channels at or below zero are left out of the sentences on
+saturation, also when another channel is above it. With one channel above zero
+and the others at zero the page reads as before, which a test holds word for
+word.
+
+"No channel's ROI is above zero in both models" can be read as "one of them has
+one", so it says "in either model", and "in PyMC or Robyn" for two of three.
+
+Tests: `tests/test_dashboard_zero_return.py`.

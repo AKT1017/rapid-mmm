@@ -355,6 +355,7 @@ def test_meridians_kpi_type_says_what_an_unclear_name_doesnt(tmp_path):
             "coord_to_columns": {"time": "date", "kpi": kpi, "media_spend": ["tv_spend"]}}), encoding="utf-8")
         return {c["check"]: c["finding"] for c in diagnose(path)["checks"]}["contents.units"]
     assert "kpi adds up to 25 for every 1" in said("non_revenue", 25 * 120_000)
+    assert "kpi adds up to 25 for every 1" in said("non-revenue", 25 * 120_000)     # init's spelling before 0.12.4
     assert "and that kpi is money rather than a count" in said("revenue", 60_000)
     assert not said("non_revenue", 60_000).startswith("Units")
     assert "orders adds up to 25 for every 1" in said("revenue", 25 * 120_000, "orders")     # a clear name goes first

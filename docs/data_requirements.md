@@ -79,10 +79,13 @@ declare it under `diagnosis.monthly`.
 | `tv_spend`, `search_spend`, `social_spend` | Spend in the week, one column per channel, in the config's `currency`. Zero when off air; never blank. |
 
 Name the columns as you like. The config's `channel_columns` maps each one
-to a channel. Give each column its own channel name: no engine fits a channel
-with several columns under `channel_columns`. If a channel's spend is split
-over several, add them into one column in the file, or keep them as separate
-channels. A channel can't have the same name as a control.
+to a channel, one column per channel. If a channel's spend is split over
+several columns, add them into one column in the file, or keep them as
+separate channels. The engines don't add them up: hb and Robyn refuse the
+config, and PyMC-Marketing and Meridian stop before sampling with an error of
+their own. hb can fit a channel on several columns as creatives
+(`creatives.spend_columns`), and adds up their spend for the channel's total.
+A channel can't have the same name as a control.
 A competitor's spend isn't your media: put it in `control_columns`.
 
 The client report adds all the spend columns belonging to each fitted
@@ -94,7 +97,10 @@ engine accepts.
 **What `diagnose_data` checks:**
 
 - Whether a column named as a competitor's (`competitor`, `comp_`, `rival`)
-  is set as media (`structure.competitor_media`). It warns, never blocks.
+  is set as media (`structure.competitor_media`). French `concurrent`,
+  `concurrents` and `concurrence` count only with a spend word, as in
+  `Dépenses concurrent TV`. This leaves `concurrent_users` alone.
+  The check warns and never blocks.
 - Whether a week of spend is far above the others, in each region. This needs
   at least 8 other weeks with spend:
   - a channel's week that is more than all its other weeks put together
@@ -119,6 +125,12 @@ engine accepts.
   - a dark run of 26 weeks or more;
   - on air under 10% of weeks;
   - within-geo variation (CV) under 0.10.
+
+  The last two warnings show an extra decimal when rounding would put
+  the figure at the limit. For example, 15 of 156 weeks reads 9.6%.
+  If the extra decimal still leaves the two figures equal, the warning
+  says “just under” the limit.
+
 - Whether channels move together (`collinearity.*`):
   - pairs with |r| ≥ 0.5 within geo, or ≥ 0.6 nationally, raw and after
     carryover;

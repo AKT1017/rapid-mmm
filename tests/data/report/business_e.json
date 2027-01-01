@@ -3386,25 +3386,29 @@
         "Display",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Streaming video",
         "−49%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Out of home",
         "−35%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−17%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -3463,25 +3467,29 @@
         "Streaming video",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -3540,25 +3548,29 @@
         "TV",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "Radio & print",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -3723,7 +3735,7 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: evidence first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: evidence first. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves."
    ],
    "banner": null,
@@ -10374,25 +10386,29 @@
         "Display",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Out of home",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−39%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Streaming video",
         "−34%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -10434,25 +10450,29 @@
         "TV",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "Paid social",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -10494,25 +10514,29 @@
         "Paid search",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "Radio & print",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "TV",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -10660,7 +10684,7 @@
     "page": "24"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for Atlantic; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for Atlantic; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -11236,25 +11260,29 @@
         "Display",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Out of home",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Streaming video",
         "−39%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−25%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -11296,25 +11324,29 @@
         "Streaming video",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -11356,25 +11388,29 @@
         "Radio & print",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -11522,7 +11558,7 @@
     "page": "26"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for Ontario; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for Ontario; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -12098,25 +12134,29 @@
         "Display",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Out of home",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Streaming video",
         "−36%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−25%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -12158,25 +12198,29 @@
         "Streaming video",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -12218,25 +12262,29 @@
         "TV",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "Radio & print",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -12384,7 +12432,7 @@
     "page": "28"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for Quebec; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for Quebec; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -12956,25 +13004,29 @@
         "Display",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Out of home",
         "−50%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Streaming video",
         "−39%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−29%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -13016,25 +13068,29 @@
         "Streaming video",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -13076,25 +13132,29 @@
         "TV",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ],
        [
         "Radio & print",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "CRM",
         "+50%",
         "up",
-        "D: evidence first"
+        "D: evidence first",
+        null
        ]
       ],
       "move_keys": [
@@ -13242,7 +13302,7 @@
     "page": "30"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for West; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for West; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false

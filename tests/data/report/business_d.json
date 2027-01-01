@@ -8,7 +8,7 @@
   ],
   "left_out": {},
   "margin": 0.4,
-  "currency": ""
+  "currency": "CAD"
  },
  "slides": [
   {
@@ -44,7 +44,7 @@
      ]
     ],
     "subtitle": "Three independent models, one evidence grade per channel, and the tests that turn unclear answers into decisions.",
-    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels",
+    "meta": "Period Jan 2023 – Dec 2025 · 156 weeks · 18 regions · 7 channels · CAD",
     "footer": [
      "Business D · Marketing mix results · Jan 2023 – Dec 2025",
      "Demonstration on synthetic data · Rapid MMM"
@@ -1105,7 +1105,7 @@
     "page": "8"
    },
    "footnotes": [
-    "Spend from the weekly data the models were fitted on.",
+    "Spend in CAD, from the weekly data the models were fitted on.",
     "Years are 52-week periods counted back from the last week, so none is compared on part of itself: 52 weeks to 25 Dec 2023, 52 weeks to 23 Dec 2024 and 52 weeks to 22 Dec 2025."
    ],
    "banner": null,
@@ -1530,7 +1530,7 @@
       "8M"
      ]
     ],
-    "xlabel": "Spend over the period",
+    "xlabel": "Spend over the period (CAD)",
     "ylabel": "Revenue per $1, middle of the models (log scale)",
     "side": [
      [
@@ -2863,25 +2863,29 @@
         "Online video",
         "−50%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Influencer",
         "−41%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "−29%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−7%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -2940,25 +2944,29 @@
         "Online video",
         "−30%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Influencer",
         "−30%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+15%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -3017,25 +3025,29 @@
         "Paid search",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+26%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "+24%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+17%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -3071,36 +3083,6 @@
       }
      ],
      "rows": [
-      {
-       "cells": [
-        {
-         "t": "BC Vancouver",
-         "bold": true
-        },
-        {
-         "t": "638k"
-        },
-        {
-         "t": "−58.7k",
-         "sub": "−97.8k to −39.7k",
-         "tone": "down",
-         "bold": true
-        },
-        {
-         "t": "+851k",
-         "sub": "+676k to +1.09M",
-         "tone": "up",
-         "bold": true
-        },
-        {
-         "t": "+1.48M",
-         "sub": "+1.18M to +1.84M",
-         "tone": "up",
-         "bold": true
-        }
-       ],
-       "geo": "bc_vancouver"
-      },
       {
        "cells": [
         {
@@ -3200,9 +3182,9 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves.",
-    "The other 14 regions are in the appendix, on a page of their own or in the regional summary."
+    "The other 15 regions are in the appendix, on a page of their own or in the regional summary."
    ],
    "banner": null,
    "dark": false
@@ -9532,18 +9514,21 @@
         "TV",
         "−50%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−11%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−2%",
         "down",
+        null,
         null
        ]
       ],
@@ -9585,25 +9570,29 @@
         "Audio",
         "+30%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+30%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -9645,25 +9634,29 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Influencer",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -9790,7 +9783,7 @@
     "page": "23"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for BC Rest; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for BC Rest; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -10340,25 +10333,29 @@
         "TV",
         "−43%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−18%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Influencer",
         "−13%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−8%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -10400,25 +10397,29 @@
         "Audio",
         "+30%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+30%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "TV",
         "−27%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -10460,25 +10461,29 @@
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "+20%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -10605,7 +10610,7 @@
     "page": "25"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for BC Vancouver; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for BC Vancouver; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -11155,19 +11160,22 @@
         "TV",
         "−49%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Influencer",
         "−35%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−20%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -11208,25 +11216,29 @@
         "TV",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+30%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -11268,25 +11280,29 @@
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Paid social",
         "+18%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -11413,7 +11429,7 @@
     "page": "27"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for ON Rest; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for ON Rest; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -11959,19 +11975,22 @@
         "TV",
         "−50%",
         "down",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−15%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−9%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -12012,25 +12031,29 @@
         "TV",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+30%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+30%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -12072,25 +12095,29 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Influencer",
         "+36%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -12217,7 +12244,7 @@
     "page": "29"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for ON Toronto; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for ON Toronto; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -12767,13 +12794,15 @@
         "TV",
         "−45%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Online video",
         "−12%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -12813,25 +12842,29 @@
         "TV",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+30%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -12873,25 +12906,29 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Paid social",
         "+37%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -13018,7 +13055,7 @@
     "page": "31"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for QC Montreal; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for QC Montreal; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -13568,7 +13605,8 @@
         "TV",
         "−49%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -13607,25 +13645,29 @@
         "TV",
         "−30%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+30%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -13667,25 +13709,29 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Audio",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ],
        [
         "Display",
         "+50%",
         "up",
-        "D: test first"
+        "D: test first",
+        null
        ],
        [
         "Influencer",
         "+50%",
         "up",
-        "beyond observed spend"
+        "beyond observed spend",
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -13812,7 +13858,7 @@
     "page": "33"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for QC Rest; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for QC Rest; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -15585,7 +15631,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 9.6M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -16284,7 +16330,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 4.20M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -16983,7 +17029,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 4.20M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -17678,7 +17724,7 @@
      "today": 0.33333333333333337,
      "today_label": "today 3.90M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -18372,7 +18418,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 2.40M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -19066,7 +19112,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 2.25M"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",
@@ -19760,7 +19806,7 @@
      "today": 0.3333333333333333,
      "today_label": "today 450k"
     },
-    "curve_note": "Spend (whole period) → revenue driven, each model's mean curve.",
+    "curve_note": "Spend (CAD, whole period) → revenue driven, each model's mean curve.",
     "strip": [
      [
       "PERFORMANCE",

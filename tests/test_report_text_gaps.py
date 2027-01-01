@@ -9,6 +9,7 @@ and "Readout: ." for a readout without its method.
 from __future__ import annotations
 
 import copy
+import importlib.util
 import math
 import re
 from pathlib import Path
@@ -18,7 +19,8 @@ import pytest
 pytest.importorskip("pandas")
 
 from rapid_mmm.report import business, fmt  # noqa: E402
-from rapid_mmm.report.data import Inputs, load  # noqa: E402
+from rapid_mmm.report.data import Inputs, load, model_stats  # noqa: E402
+from rapid_mmm.report.draw import lay_out  # noqa: E402
 from rapid_mmm.report.model import texts  # noqa: E402
 
 E_RUN = Path(__file__).resolve().parents[1] / "data" / "business_e" / "report.json"
@@ -82,3 +84,32 @@ def test_missing_inputs_leave_no_stray_text(deck_with_gaps):
     stray = re.compile(r"\(\)|\bNone\b|\bnan\b|Readout: \.|· ·|· $|\bin ,")
     bad = [(title, t) for title, t in deck_with_gaps if stray.search(t)]
     assert not bad, bad[:5]
+
+
+def test_spend_totals_keep_a_channel_missing_from_a_model():
+    """Business E, with CRM out of its Meridian results: the spend is the
+    business's, so the totals don't move, and the summary names both."""
+    inp = load(E_RUN)
+    facts = business.Facts(inp)
+    whole = {"spend": facts.total_spend, "meta": business.cover(facts).data["meta"]}
+    (meridian,) = [m for m in inp.models.values() if m.engine == "meridian"]
+    meridian.results.channels.pop("crm")
+    inp.models[meridian.key] = model_stats(meridian.key, meridian.engine, meridian.results, meridian.status)
+
+    facts = business.Facts(inp)
+    assert inp.missing_channels() == {"crm": [meridian.key]}
+    assert facts.total_spend == whole["spend"] == pytest.approx(75.6e6, rel=1e-3)
+    assert business.cover(facts).data["meta"] == whole["meta"]
+    said = f"CRM ({fmt.pct(facts.share['crm'])} of media spend) isn't ranked or graded: Meridian doesn't include it."
+    for slide in (business.executive(facts), business.top10(facts)):
+        assert said in texts(slide)
+        # The dev install has no reportlab; with it, the words are drawn too.
+        if importlib.util.find_spec("reportlab") is not None:
+            drawn = " ".join(p["s"] for p in lay_out(slide) if p["t"] == "text")
+            assert "isn't ranked or graded" in drawn and "Meridian" in drawn
+
+
+def test_no_channel_is_missing_when_the_models_share_them_all():
+    inp = load(E_RUN)
+    assert inp.missing_channels() == {}
+    assert "isn't ranked or graded" not in " ".join(texts(business.executive(business.Facts(inp))))

@@ -2186,18 +2186,21 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "−5%",
         "down",
+        null,
         null
        ]
       ],
@@ -2256,24 +2259,28 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+10%",
         "up",
+        null,
         null
        ]
       ],
@@ -2333,13 +2340,15 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+23%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -2502,7 +2511,7 @@
     "page": "13"
    },
    "footnotes": [
-    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. Moves graded D are flagged: test first.",
+    "Per year. Plans are built on the average curve across three models and checked against each model's 90% range. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years.",
     "Regions: each region optimised on its own Hierarchical Bayesian curves.",
     "The other eight regions are in the appendix, on a page of their own or in the regional summary."
    ],
@@ -6716,24 +6725,28 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "−7%",
         "down",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "−4%",
         "down",
+        null,
         null
        ]
       ],
@@ -6776,25 +6789,29 @@
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+17%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "+10%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -6836,13 +6853,15 @@
         "TV",
         "+33%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "+23%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -6946,7 +6965,7 @@
     "page": "23"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for AB Calgary; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for AB Calgary; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -7468,18 +7487,21 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "−9%",
         "down",
+        null,
         null
        ]
       ],
@@ -7521,24 +7543,28 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+8%",
         "up",
+        null,
         null
        ]
       ],
@@ -7581,13 +7607,15 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+22%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -7691,7 +7719,7 @@
     "page": "25"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for AB Edmonton; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for AB Edmonton; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -8209,13 +8237,15 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−44%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -8255,25 +8285,29 @@
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+26%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "+15%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -8315,13 +8349,15 @@
         "TV",
         "+39%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "+27%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ]
       ],
       "move_keys": [
@@ -8425,7 +8461,7 @@
     "page": "27"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for BC Vancouver; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for BC Vancouver; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -8947,18 +8983,21 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "−5%",
         "down",
+        null,
         null
        ]
       ],
@@ -9000,24 +9039,28 @@
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Paid search",
         "+27%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+12%",
         "up",
+        null,
         null
        ]
       ],
@@ -9060,13 +9103,15 @@
         "Paid search",
         "+41%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+26%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -9170,7 +9215,7 @@
     "page": "29"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for ON Ottawa; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for ON Ottawa; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -9692,18 +9737,21 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "−8%",
         "down",
+        null,
         null
        ]
       ],
@@ -9745,24 +9793,28 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+8%",
         "up",
+        null,
         null
        ]
       ],
@@ -9805,13 +9857,15 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+22%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -9915,7 +9969,7 @@
     "page": "31"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for ON Toronto; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for ON Toronto; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false
@@ -10433,18 +10487,21 @@
         "Paid social",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−50%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "−2%",
         "down",
+        null,
         null
        ]
       ],
@@ -10486,24 +10543,28 @@
         "Paid search",
         "+30%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "Paid social",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "Online video",
         "−30%",
         "down",
-        null
+        null,
+        "B: at most 15% a quarter"
        ],
        [
         "TV",
         "+13%",
         "up",
+        null,
         null
        ]
       ],
@@ -10546,13 +10607,15 @@
         "Paid search",
         "+50%",
         "up",
-        null
+        null,
+        "C: at most 5% a quarter"
        ],
        [
         "TV",
         "+25%",
         "up",
-        null
+        null,
+        "B: at most 15% a quarter"
        ]
       ],
       "move_keys": [
@@ -10656,7 +10719,7 @@
     "page": "33"
    },
    "footnotes": [
-    "Per year, on Hierarchical Bayesian's curves for QC Montreal; business constraints apply to the national plan only. Profit at a 40% margin."
+    "Per year, on Hierarchical Bayesian's curves for QC Montreal; business constraints apply to the national plan only. Profit at a 40% margin. A quarterly limit marks a move too large for one quarter. Yearly figures apply once every move is complete, which can take several years."
    ],
    "banner": null,
    "dark": false

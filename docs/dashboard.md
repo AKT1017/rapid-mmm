@@ -94,6 +94,13 @@ A model whose [health verdict](model_health.md) is "Not reliable" is left out
 of every number and chart, as in the report. The overview names it and the health tab lists its
 failing checks. When no model passes, the page shows only the health tab.
 
+A page has one currency: the one its models name, or the run file's when none of
+them names one. A model that names none is read in the others' currency. Models
+in two different currencies stop the page, since it compares their amounts and
+doesn't convert them, and so does a run file that names another currency than
+its models ([how to correct one](commands.md#report)). A model left out for its
+health stops nothing.
+
 With `--run`, the page also shows:
 - **Grades:** each channel's evidence grade beside its ROI, marginal ROI and
   curve, and what would raise it. Without a grades file these say "not
@@ -134,10 +141,10 @@ How it stays honest:
   S-shaped and edge-case curves, and checks every number against Python to
   within 1e-9. CI requires Node, so
   this test can't be skipped there.
-- **No data leaves the page.** The only outside request is Chart.js 4.6.2
-  from jsDelivr, pinned by version and integrity hash; a Content Security
-  Policy blocks everything else. Without it (offline, say) the charts are hidden
-  and the numbers are still in the tables.
+- **No data leaves the page, and it contacts nobody.** Chart.js 4.6.2 is
+  inside the page, so it opens offline with its charts, and a Content
+  Security Policy blocks every request. The few links open another site only
+  when you click them.
 - **Readable by everyone.** Light and dark themes (following the system, with
   a toggle), the Okabe-Ito colour-blind-safe palette, models told apart by
   marker shape and label as well as colour, verdicts as text with a symbol,
@@ -148,3 +155,31 @@ The live page is rebuilt from `data/` and deployed to GitHub Pages by
 [`.github/workflows/pages.yml`](../.github/workflows/pages.yml) on every push to
 `main`. `site/` is git-ignored. Don't publish a dashboard of real results to a
 public site: the data is embedded in the page.
+
+## A count, such as orders
+
+When the outcome is [a count](engines.md#the-outcome-money-or-a-count), only
+spend has a currency. The page calls the outcome by its column's name
+("incremental orders") and gives a return per unit of spend three digits, since
+one euro may bring a hundredth of an order. The models don't know what an order
+is worth, so there is no break-even line, no "P(ROI > 1)" column, and no figure
+after the extra spend. The MTA cross-check shows conversions per unit of spend
+in place of MTA's ROAS.
+
+An export can say `revenue` for a column of orders: one from before 0.12.4, or a
+Meridian one whose config doesn't settle it. The page then shows a count, and a
+note above the tabs says so. The page may go to anyone, so
+[how to settle it](engines.md#the-outcome-money-or-a-count) is printed by the
+command that builds it, and is in a scheduled refresh's summary.
+
+An export from before 0.12.4 doesn't name its column. The page looks for it in:
+
+1. the `data_profile.json` in the export folder, which fits write from 0.12.2;
+2. the model's own fit config, `configs/<name>.json` beside that folder, where
+   `rapid-mmm init` puts it;
+3. the `"config"` that a run file names for all its models.
+
+With none of them, it shows money. For a Meridian export, the second or the third
+has to be a Meridian config. Nothing else shows whether Meridian counted the
+orders and had a price for them (`"non_revenue"` with `revenue_per_kpi`), which
+puts its results in revenue.

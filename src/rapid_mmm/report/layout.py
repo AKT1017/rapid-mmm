@@ -7,7 +7,10 @@ same places and can't disagree on what a slide says.
 
 from __future__ import annotations
 
+import re
+from bisect import bisect_right
 from contextlib import contextmanager
+from functools import cache
 from pathlib import Path
 
 W, H = 1600, 900
@@ -187,6 +190,47 @@ class Canvas:
         label = grade
         fs = size * 16 / 30
         self.text(x + size / 2, y + size / 2 + fs * 0.36, label, fs, "xb", "#FFFFFF", "middle")
+
+
+def two_lines(s: str, w: str, size: float, width: float) -> list[str] | None:
+    """``s`` on one line, or on two as even as they can be, broken at a space
+    or after a hyphen. None when two aren't enough."""
+    if text_width(s, w, size) <= width:
+        return [s]
+    halves = [(s[:m.end()].rstrip(), s[m.end():].lstrip()) for m in re.finditer("[ …-]", s)]
+    best = min((h for h in halves if all(h)), key=lambda h: max(text_width(part, w, size) for part in h), default=None)
+    return list(best) if best and all(text_width(part, w, size) <= width for part in best) else None
+
+
+def name_lines(names: list[str], w: str, size: float, width: float) -> list[list[str]]:
+    """Each name on one line or two. One that needs more is cut with "…",
+    keeping as much of its end as it takes to differ from every other name.
+    Where not even one letter fits, it is "… 3", its place in the list, which
+    may then be wider than ``width``."""
+    long = [i for i, name in enumerate(names) if two_lines(name, w, size, width) is None]
+    shown = {i: name for i, name in enumerate(names) if i not in long}
+    # What a cut name keeps of its end: nothing, its last words, its last letters, and at worst its number.
+    ends = {i: ["", *(names[i][m.end():] for m in reversed(list(re.finditer("[ -]", names[i])))),
+                *(names[i][-k:] for k in range(1, len(names[i]))), f" {i + 1}"] for i in long}
+
+    @cache
+    def cut(i: int, step: int) -> str | None:
+        name, last = names[i], step >= len(ends[i]) - 1
+        end = ends[i][-1 if last else step]
+        most = len(name) - 1 - (0 if last else len(end))      # "…" stands for one letter or more
+        # No longer than two full lines, then shorter until it breaks into them.
+        most = bisect_right(range(most + 1), 2 * width, key=lambda k: text_width(name[:k] + "…" + end, w, size)) - 1
+        heads = (name[:k].rstrip(" -") + "…" + end for k in range(most, 0, -1))
+        return next((s for s in heads if two_lines(s, w, size, width)), None)
+    for i in long:
+        for step in range(len(ends[i])):
+            mine = cut(i, step)
+            if mine and mine not in shown.values() and mine not in [cut(j, step) for j in long if j != i]:
+                break
+        else:
+            mine = f"… {i + 1}"
+        shown[i] = mine
+    return [two_lines(shown[i], w, size, width) or [shown[i]] for i in range(len(names))]
 
 
 def measure_lines(s: str, w: str, size: float, width: float, ls: float = 0.0) -> int:

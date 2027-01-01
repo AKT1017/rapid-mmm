@@ -353,6 +353,10 @@ test had shown it.
   they would explain sales with sales.
 - The data check refused a file with no region column, so its warning would
   never have reached this file. `init` prints it as well.
+- French spend names once worked only for the suggestions. The shared
+  check now removes accents before splitting words and pairs `concurrent`,
+  `concurrents` or `concurrence` with a word for spend. This catches
+  `concurrence_coût` while leaving `concurrent_users` alone.
 
 Tests: `tests/test_competitor_columns.py`, `tests/test_cli_init.py`.
 
@@ -522,3 +526,13 @@ one check, and the line for a passed check says what was compared.
 
 Tests: `tests/test_missing_weeks.py`, `tests/test_na_region.py`,
 `tests/test_grading_blocked_data.py`.
+
+## Check the printed limit
+
+*2026-12-30, v0.12.4.* On business D, online video's week-to-week
+variation was 0.097. The warning rounded it to 0.10 and then said it was
+under 0.10. Show one more decimal when the two figures would read alike.
+For 20 weeks on air out of 201, even one decimal gives 10.0%, so the
+warning says “just under 10%”. The checks and their thresholds stay the same.
+
+Tests: `tests/test_diagnose.py`.

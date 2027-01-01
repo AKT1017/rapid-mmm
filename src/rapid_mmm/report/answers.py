@@ -289,6 +289,8 @@ EXACT: dict[tuple[str, str], Piece] = {
     ("test", "a test is planned, with no result yet"): Piece("planned", "planned", "read_test"),
     ("test", "whether the test moved the estimate wasn't checked"): Piece(
         "effect_unchecked", "effect_unchecked", "compare_before_test"),
+    ("test", grades.PAIR_LACKS_CHANNEL + "so whether the test moved the estimate wasn't checked"): Piece(
+        "effect_unchecked", "effect_no_channel", "refit_with_channel"),
 }
 
 PREFIX: dict[tuple[str, str], Piece] = {
@@ -419,11 +421,21 @@ def _action(names: Sequence[str], low: str, *, one_engine: bool = False, one_ser
     return t("ans.or_test", action=said) if not one_engine and any(a in OR_TEST for a in names) else said
 
 
+def quarter_limit(h: Mapping, grade: str) -> float:
+    """How far spend may move in one quarter at this grade, in percent: the
+    limit in the channel's headline, else the default for the grade."""
+    return (h.get("buying") or {}).get("limit_pct", grades.DEFAULT_BUYING_LIMITS[grade])
+
+
+def limit_text(limit: float) -> str:
+    return fmt.points(limit, _digits(limit))
+
+
 def buying_line(grade: str, limit: float, limits_from: str = "default", *, test_confirmed: bool = False,
                 next_action: str | None = None) -> str:
     """The buying action for a grade (approved 2026-12-21), with its limit
     and where the limit came from."""
-    said = {"pct": fmt.points(limit, _digits(limit)), "default": limits_from == "default"}
+    said = {"pct": limit_text(limit), "default": limits_from == "default"}
     if grade == "B":
         said["more"] = next_action if test_confirmed and next_action else t("ans.act.run_test")
     return t(f"ans.buy.{grade if grade in ('A', 'B', 'C') else 'D'}", **said)
@@ -494,8 +506,7 @@ def answer_block(h: Mapping, models: Mapping[str, Mapping], *, channel: str, lab
     steps = next_steps(fixes, h.get("next_step"))
     test_ok = qs["test"]["letter"] == "A"
     start = fixes[_first(fixes, h.get("next_step"))][0] if fixes else None
-    buying = buying_line(grade, (h.get("buying") or {}).get("limit_pct", grades.DEFAULT_BUYING_LIMITS[grade]),
-                         limits_from, test_confirmed=test_ok, next_action=start)
+    buying = buying_line(grade, quarter_limit(h, grade), limits_from, test_confirmed=test_ok, next_action=start)
     word = t(f"grade.{grade}")
     return {"grade": grade, "words": word, "rows": rows, "buying": buying, "steps": steps,
             "headline": t("ans.headline", name=lab, grade=grade, word=word)}

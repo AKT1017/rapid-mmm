@@ -17,7 +17,7 @@
       },
       "kind": {
         "type": "string",
-        "description": "What kind of evidence it is: mmm, or mta for multi-touch attribution."
+        "description": "What kind of entry it is: mmm (a marketing mix model), benchmark (a no-media forecast) or mta (multi-touch attribution)."
       },
       "default": {
         "type": "boolean",
@@ -64,7 +64,10 @@
       },
       "calibrated_channels": {
         "type": "array",
-        "description": "The channels an experiment calibrated."
+        "description": "The channels an experiment calibrated.",
+        "items": {
+          "type": "string"
+        }
       },
       "geos": {
         "type": "array",
@@ -82,6 +85,76 @@
         "additionalProperties": {
           "type": "string"
         }
+      },
+      "synergies": {
+        "type": "array",
+        "description": "Synergy pairs between channels that the model includes.",
+        "items": {
+          "type": "object",
+          "properties": {
+            "channels": {
+              "type": "array",
+              "description": "The two channels in the synergy pair.",
+              "items": {
+                "type": "string"
+              }
+            },
+            "source": {
+              "type": "string",
+              "description": "How the synergy was obtained: estimated by the model (estimated) or supplied (input)."
+            }
+          },
+          "required": [
+            "channels",
+            "source"
+          ]
+        }
+      },
+      "pareto_models": {
+        "type": "number",
+        "description": "How many Pareto-optimal models the export holds (for a model-selection engine such as Robyn)."
+      },
+      "holdout_window": {
+        "type": "object",
+        "description": "The held-out weeks the benchmark forecasts.",
+        "properties": {
+          "dates": {
+            "type": "array",
+            "description": "Each held-out stretch as a first and last date.",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "required": [
+          "dates"
+        ]
+      },
+      "forecast": {
+        "type": "string",
+        "description": "The name of the primary no-media forecast."
+      },
+      "note": {
+        "type": "string",
+        "description": "What a benchmark or MTA entry is for, and why it isn't an MMM."
+      },
+      "source": {
+        "type": "string",
+        "description": "Where the MTA results came from."
+      },
+      "methods": {
+        "type": "array",
+        "description": "The attribution methods in the MTA export.",
+        "items": {
+          "type": "string"
+        }
+      },
+      "creatives": {
+        "type": "number",
+        "description": "The number of creatives with individual results."
       }
     },
     "required": [
@@ -89,15 +162,7 @@
       "kind",
       "default",
       "model_name",
-      "engine",
-      "outcome",
-      "currency",
-      "period",
-      "channels",
-      "health_verdict",
-      "posterior_draws",
-      "uncertainty_kind",
-      "calibrated_channels"
+      "currency"
     ]
   }
 }

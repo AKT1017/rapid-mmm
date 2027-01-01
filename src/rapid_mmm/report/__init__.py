@@ -17,7 +17,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from . import business
-from .data import load, run_language
+from .data import load, prepared_by, run_language
 from .model import Report
 from ..i18n import use
 from ..textfiles import write_text
@@ -32,6 +32,11 @@ def build_report(run_path: str | Path, lang: str | None = None) -> Report:
         if as_written := inp.left_as_written():
             notes.append(f'shown as written, since the run file\'s "translations" has no {lang} text for: '
                          + "; ".join(as_written) + ".")
+    who, unread = prepared_by()
+    if who:
+        next(s for s in slides if s.kind == "cover").data["prepared_by"] = who
+    if unread:
+        notes.append(unread)
     for i, s in enumerate(slides, 1):
         s.data["page"] = str(i)
     meta = {"client": inp.run["client"], "models": list(inp.models),

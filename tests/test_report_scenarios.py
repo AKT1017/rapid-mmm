@@ -1,8 +1,8 @@
 """The report's scenario engine (stage 1b): presets, business constraints,
 the exact allocation, the cost of constraints, and engine agreement.
 
-Needs the ``report`` extra (scipy, pandas); CI sets REQUIRE_REPORT=1 so
-these can't skip there.
+Needs the ``report`` extra (scipy, pandas, reportlab, python-pptx); CI sets
+REQUIRE_REPORT=1 so these can't skip there.
 """
 
 from __future__ import annotations
@@ -16,7 +16,7 @@ from pathlib import Path
 import pytest
 
 REQUIRED = os.environ.get("REQUIRE_REPORT") == "1"
-for _mod in ("scipy", "pandas"):
+for _mod in ("scipy", "pandas", "reportlab", "pptx"):
     if REQUIRED:
         __import__(_mod)
     else:

@@ -196,7 +196,7 @@ starts one, then asks for its state every second. One job runs at a time.
 - **The email has one use:** beside the name on the report's "prepared by"
   line. The field says so: "Optional. Shown beside your name on your reports'
   prepared by line. Kept on this computer; Rapid MMM never sends it." The
-  report has no such line today, so it is [a step of its own](#9-order-of-work).
+  report has that line from 0.12.4 ([commands](../commands.md#report)).
   Without a name there is no line, and without an email it shows the name.
 - **Nothing else in the profile reaches a report**, and none of it goes into
   an error log, `doctor --report`, an export or a question. A test looks for
@@ -234,10 +234,9 @@ last screen links to GitHub's release page instead. When a box is built:
 my LinkedIn profile. They carry no referrer. The LinkedIn button is a plain
 link, with none of LinkedIn's own scripts or images.
 
-**One existing exception: the dashboard loads Chart.js from
-cdn.jsdelivr.net.** Opening it tells that service the reader's IP address,
-though no data. That is so today for every dashboard. Chart.js will ship in
-the package instead, with its licence notice, before the wizard does.
+**The dashboard contacts nobody either.** Up to 0.12.3 it loaded Chart.js
+from cdn.jsdelivr.net, which told that service the reader's IP address,
+though no data. From 0.12.4 Chart.js is in the package and inside each page.
 
 ## 5. Questions go to GitHub Discussions
 

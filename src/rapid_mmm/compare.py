@@ -246,19 +246,56 @@ def direction(change_pct: float) -> str:
     return "hold"
 
 
+def lacking(models: dict[str, MMMResults]) -> dict[str, list[str]]:
+    """{model: the channels it doesn't have and another model does}, for the
+    models that lack any."""
+    every = sorted({c for r in models.values() for c in r.channels})
+    return {m: gone for m, r in models.items() if (gone := [c for c in every if c not in r.channels])}
+
+
+def lacking_notes(models: dict[str, MMMResults]) -> list[str]:
+    """Which channels aren't compared and which models lack them, then whose
+    budget advice isn't. Until 0.12.4 the channels were said to be "in only
+    one model" when two of three had them."""
+    lacks = lacking(models)
+    groups: dict[tuple, list[str]] = {}
+    for ch in sorted({c for gone in lacks.values() for c in gone}):
+        groups.setdefault(tuple(m for m in lacks if ch in lacks[m]), []).append(ch)
+    out = []
+    for without, chs in groups.items():
+        one = len(chs) == 1
+        out.append(f"{_join(chs)} {'is' if one else 'are'}n't compared: {_join(without)} "
+                   f"{'does' if len(without) == 1 else 'do'}n't include {'it' if one else 'them'}.")
+    return out + [f"{m}'s budget advice isn't compared: it doesn't include {_join(gone)}."
+                  for m, gone in lacks.items()]
+
+
+NO_ADVICE = "Fewer than two models include every channel, so there is no budget advice to compare."
+
+
 def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                          max_change_pct: float | None, objective: str = "mean",
                          min_prob_gain: float | None = None, channel_limits: dict | None = None) -> dict:
     """Each model's optimiser plan, channel by channel. ``channel_limits``
     (``grade_limits.read``) gives each channel its grade's limit when no
-    max_change_pct is given, as optimize_budget does."""
-    plans = {m: r.optimize_budget(
-                 max_change_pct=max_change_pct, objective=objective,
-                 min_prob_gain=min_prob_gain, channel_limits=channel_limits)
-             for m, r in models.items()}
+    max_change_pct is given, as optimize_budget does. Only models with every
+    channel: one without a channel splits another total over fewer channels,
+    so its moves differ for that reason alone (0.12.4)."""
+    lacks = lacking(models)
+    # The model with the most channels, to read the limit off when there is
+    # no advice to compare: the answer states it either way.
+    fullest = max(models.values(), key=lambda r: len(r.channels))
+    models = {m: r for m, r in models.items() if m not in lacks}
+    if len(models) < 2:
+        models = {}
+
+    def optimised(r):
+        return r.optimize_budget(max_change_pct=max_change_pct, objective=objective,
+                                 min_prob_gain=min_prob_gain, channel_limits=channel_limits)
+    plans = {m: optimised(r) for m, r in models.items()}
     word = "both" if len(models) == 2 else "all"
     rows = []
-    for ch in channels:
+    for ch in channels if plans else []:
         dirs, changes = {}, {}
         for m, plan in plans.items():
             row = next(x for x in plan["channels"] if x["channel"] == ch)
@@ -278,7 +315,7 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
     out_note = (f"Each model's optimize_budget (objective {objective!r}"
                 + (f", P(gain) floor {min_prob_gain:.0%}" if min_prob_gain is not None else "")
                 + f") at its own current total spend, on channel curves only. A change "
-                f"within ±{HOLD_BAND:.0%} counts as hold.")
+                f"within ±{HOLD_BAND:.0%} counts as hold.") if plans else NO_ADVICE
     if floor_missed:
         out_note += (f" No plan found met the P(gain) floor for {_join(floor_missed)}, so "
                      f"{'its plan has' if len(floor_missed) == 1 else 'their plans have'} the best average "
@@ -287,18 +324,18 @@ def optimizer_directions(models: dict[str, MMMResults], channels: list[str],
                      + "; see each model's optimize_budget warning.")
     # The limit each model's optimiser actually used (the same reading for
     # all); the channels held at it differ by model.
-    shared = ({k: v for k, v in next(iter(plans.values()))["optimizer"]["max_change"].items() if k != "at_limit"}
-              if plans else None)
-    if shared and "by_channel" in shared:
+    read = list(plans.values()) or [optimised(fullest)]
+    shared = {k: v for k, v in read[0]["optimizer"]["max_change"].items() if k != "at_limit"}
+    if "by_channel" in shared:
         # Every model's channels, not only the first's, so a channel only
         # another model has still gets its limit stated.
-        shared["by_channel"] = {c: v for p in plans.values()
+        shared["by_channel"] = {c: v for p in read
                                 for c, v in p["optimizer"]["max_change"]["by_channel"].items()}
         # Likewise the label: for the channels shown here, not the first plan's.
         from .grade_limits import agreement_label
         shared.pop("agreement_unchecked", None)
         shared.update(agreement_label(channel_limits, shared["by_channel"]))
-    if shared:
+    if plans:
         out_note = (MMMResults._limit_note(shared) + " " + out_note)
     return {
         "max_change_pct": max_change_pct,
@@ -497,7 +534,7 @@ def compare_models(models: dict[str, MMMResults],
                            "one story, not fitted on data." if generated else "."))
 
     for attr, label in (("period", "periods"), ("currency", "currencies"),
-                        ("outcome", "outcomes")):
+                        ("outcome_label", "outcomes")):
         values = {m: getattr(r, attr) for m, r in models.items()}
         if len(set(values.values())) > 1:
             warnings.append(f"The models cover different {label} ("
@@ -506,10 +543,7 @@ def compare_models(models: dict[str, MMMResults],
 
     sets = {m: set(r.channels) for m, r in models.items()}
     common = sorted(set.intersection(*sets.values()))
-    only = {m: sorted(s - set(common)) for m, s in sets.items() if s - set(common)}
-    if only:
-        warnings.append("Some channels are in only one model and aren't compared: "
-                        + "; ".join(f"{m}: {', '.join(c)}" for m, c in only.items()) + ".")
+    warnings.extend(lacking_notes(models))
     if not common:
         raise UserValueError(
             what=("the models have no channels in common: "
@@ -639,16 +673,16 @@ def compare_models(models: dict[str, MMMResults],
     }
 
 
-def _fmt_roi(row: dict) -> str:
+def _fmt_roi(row: dict, r: MMMResults) -> str:
     """'1.20 (0.77 to 1.83)' for a posterior interval; '1.30, range 0.76–1.91
     across 15 models' for model-selection spread, so it never reads as one."""
-    s = f"{row['roi']:.2f}"
-    ci = row.get("roi_ci")
-    if ci and row.get("range_across_models"):
-        s += f", range {ci[0]:.2f}–{ci[1]:.2f} across {row['range_across_models']} models"
-    elif ci:
-        s += f" ({ci[0]:.2f} to {ci[1]:.2f})"
-    return s
+    roi = r.per_unit(row["roi"])
+    if not row.get("roi_ci"):
+        return roi
+    low, high = map(r.per_unit, row["roi_ci"])
+    if row.get("range_across_models"):
+        return f"{roi}, range {low}–{high} across {row['range_across_models']} models"
+    return f"{roi} ({low} to {high})"
 
 
 def _summary(models, channels, rank, opt) -> str:
@@ -661,7 +695,7 @@ def _summary(models, channels, rank, opt) -> str:
         parts.append(f"The models agree on {_join(by['agree'])}.")
     for c in channels:
         if c["verdict"] == "disagree":
-            rois = "; ".join(f"{m} {_fmt_roi(c['models'][m])}" for m in names)
+            rois = "; ".join(f"{m} {_fmt_roi(c['models'][m], models[m])}" for m in names)
             odd = c.get("outlier")
             if odd:
                 rest = [m for m in names if m != odd]

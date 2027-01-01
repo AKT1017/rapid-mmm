@@ -10,11 +10,16 @@ grading can tell which tests were refused.
 from __future__ import annotations
 
 import copy
+import os
 from pathlib import Path
 
 import pytest
 
-pytest.importorskip("pandas")
+REQUIRED = os.environ.get("REQUIRE_REPORT") == "1"
+if REQUIRED:
+    __import__("pandas")
+else:
+    pytest.importorskip("pandas")
 
 from rapid_mmm import calibrate, grading  # noqa: E402
 from rapid_mmm.errors import UserValueError  # noqa: E402
@@ -62,6 +67,13 @@ def _refused_everywhere(grades: dict, test_id: str) -> dict:
 
 
 def test_a_test_calibration_refused_is_a_check_not_calibration():
+    # load() asks for the whole report extra, so this one test needs it too;
+    # the two above do not. REQUIRE_REPORT=1 keeps CI strict.
+    for _mod in ("reportlab", "pypdf", "fontTools", "pptx"):
+        if REQUIRED:
+            __import__(_mod)
+        else:
+            pytest.importorskip(_mod)
     inp = load(E_RUN)
     before = {e["record"]["id"]: e for e in
               appendix.register_entries(inp.experiments, inp.readout_checks, inp.grades)}

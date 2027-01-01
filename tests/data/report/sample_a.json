@@ -1862,13 +1862,15 @@
         "TV",
         "−32%",
         "down",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ],
        [
         "Paid social",
         "−14%",
         "down",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -1925,13 +1927,15 @@
         "Paid search",
         "+30%",
         "up",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ],
        [
         "TV",
         "−15%",
         "down",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ]
       ],
       "move_keys": [
@@ -1988,19 +1992,22 @@
         "Paid search",
         "+48%",
         "up",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ],
        [
         "Paid social",
         "+22%",
         "up",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ],
        [
         "TV",
         "+5%",
         "up",
-        "not graded: test first"
+        "not graded: test first",
+        null
        ]
       ],
       "move_keys": [
